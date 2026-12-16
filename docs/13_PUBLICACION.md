@@ -1,6 +1,6 @@
 # 13 · Publicación
 
-> **Estado: publicado (0.1.0)** · Responsable: @release · Actualizado: 2026-12-16
+> **Estado: publicado (0.1.1)** · Responsable: @release · Actualizado: 2026-12-16
 
 ## 1. URL pública
 | Campo | Valor |
@@ -11,7 +11,7 @@
 | Rama de código fuente | `main` |
 | Rama publicada (sitio) | `gh-pages` (huérfana, solo contenido de `dist/`) |
 | Protocolo | HTTPS (forzado por GitHub Pages) |
-| Versión publicada | `0.1.0` (2026-12-16) |
+| Versión publicada | `0.1.1` (2026-12-16; audio procedural realista) |
 | Alcance | PC (teclado) y móvil (táctil, vertical y horizontal), navegador |
 
 ## 2. Infraestructura
@@ -76,11 +76,11 @@ Tras el push, GitHub Pages reconstruye el sitio automáticamente en 1–5 minuto
 - `.gitignore` excluye `node_modules/`, `dist/`, `capturas/`, `android/`, `ios/`, `.env`, `.env.*` y archivos locales.
 - El sitio es público y no contiene secretos ni código de servidor; el juego no envía datos a terceros y los récords se guardan solo en `localStorage`.
 
-## 6. Verificación realizada (2026-12-16)
+## 6. Verificación realizada (0.1.0, 2026-12-16)
 | Recurso | URL | Resultado |
 |---|---|---|
 | Página raíz | `https://jarv26-ux.github.io/apex-rush/` | HTTP 200, `text/html; charset=utf-8` |
-| Bundle JS | `./assets/index-CweTuFkF.js` | HTTP 200, `application/javascript`, 8 289 104 bytes |
+| Bundle JS (0.1.0, histórico) | `./assets/index-CweTuFkF.js` | HTTP 200, `application/javascript`, 8 289 104 bytes |
 | Modelo Lamborghini | `./assets/modelos/lamborghini.glb` | HTTP 200, `model/gltf-binary`, 114 200 bytes |
 | Modelo Mercedes | `./assets/modelos/mercedes.glb` | HTTP 200, `model/gltf-binary`, 173 648 bytes |
 | Modelo Mustang | `./assets/modelos/mustang.glb` | HTTP 200, `model/gltf-binary`, 123 460 bytes |
@@ -99,3 +99,18 @@ Invoke-WebRequest "https://jarv26-ux.github.io/apex-rush/" -UseBasicParsing | Se
 Invoke-WebRequest "https://jarv26-ux.github.io/apex-rush/assets/modelos/lamborghini.glb" -UseBasicParsing | Select-Object StatusCode, RawContentLength
 Invoke-WebRequest "https://jarv26-ux.github.io/apex-rush/manifest.webmanifest" -UseBasicParsing | Select-Object StatusCode
 ```
+
+## 7. Republicación 0.1.1 (2026-12-16)
+Se republicó el mismo enlace con el audio procedural realista (motor por capas, SFX ricos, derrape continuo y perfiles por vehículo; D-022), sin cambiar de infraestructura ni de URL.
+
+| Paso | Resultado |
+|---|---|
+| Código en `main` | Commit `c84bc62` — audio nuevo, `src/data/audio.json`, `tests/audio.test.ts`, documentación y versión `0.1.1` |
+| Sitio en `gh-pages` | Commit `441f0b7` — contenido de `dist/` (88 archivos, `.nojekyll` incluido) |
+| Build | `npm run build` OK; bundle `assets/index-BHkcmi8S.js` (8 303 930 bytes; 1 842 702 bytes con gzip) |
+| Propagación | El HTML público pasó de `index-CweTuFkF.js` (0.1.0) a `index-BHkcmi8S.js` (0.1.1) tras ~20–30 s y caché CDN `max-age=600` |
+| Página raíz | HTTP 200, `text/html`; rutas relativas `./assets/index-BHkcmi8S.js`, `./icon.svg`, `./manifest.webmanifest`, `./icons/icon-192.png` |
+| Bundle nuevo | HTTP 200 `application/javascript`, `Content-Encoding: gzip` |
+| GLB | `lamborghini.glb` 114 200 B, `mercedes.glb` 173 648 B y `mustang.glb` 123 460 B → HTTP 200 `model/gltf-binary` |
+| Manifest, iconos y robots | `manifest.webmanifest` (628 B), `icon.svg` (771 B), `icons/icon-192.png` (16 596 B), `icons/icon-512.png` (107 554 B) y `robots.txt` (23 B) → HTTP 200 |
+| URL verificada | **https://jarv26-ux.github.io/apex-rush/** (misma URL, sin bloqueos) |
