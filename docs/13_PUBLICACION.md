@@ -1,0 +1,101 @@
+# 13 · Publicación
+
+> **Estado: publicado (0.1.0)** · Responsable: @release · Actualizado: 2026-12-16
+
+## 1. URL pública
+| Campo | Valor |
+|---|---|
+| Jugar ahora | **https://jarv26-ux.github.io/apex-rush/** |
+| Repositorio | https://github.com/jarv26-ux/apex-rush (público) |
+| Cuenta propietaria | `jarv26-ux` |
+| Rama de código fuente | `main` |
+| Rama publicada (sitio) | `gh-pages` (huérfana, solo contenido de `dist/`) |
+| Protocolo | HTTPS (forzado por GitHub Pages) |
+| Versión publicada | `0.1.0` (2026-12-16) |
+| Alcance | PC (teclado) y móvil (táctil, vertical y horizontal), navegador |
+
+## 2. Infraestructura
+| Elemento | Detalle |
+|---|---|
+| Hosting | GitHub Pages (plan gratuito, repositorio público) |
+| Build | Vite 8.4.3 con `base: "./"` en `vite.config.ts` → rutas relativas `./assets/...` |
+| Salida | `dist/` (index.html, assets JS, GLB, manifest, iconos, robots.txt, `.nojekyll`) |
+| Publicación | Contenido de `dist/` copiado a la rama huérfana `gh-pages`; `main` conserva el código fuente |
+| Jekyll | Desactivado con `.nojekyll` en la raíz de `gh-pages` (copia de `public/.nojekyll`) |
+| CDN | Infraestructura de GitHub Pages (compresión gzip/brotli y caché HTTP) |
+| Modelos GLB | `src/graphics/ModelosGLB.ts` usa `${import.meta.env.BASE_URL}assets/modelos/` → `./assets/modelos/` en el build, válido en subdirectorio `/apex-rush/` |
+| PWA | `manifest.webmanifest`, `icon.svg` e iconos PNG 192×192 y 512×512; sin service worker (no se requiere offline) |
+
+## 3. Cómo republicar una nueva versión
+Requisitos: estar en `C:\Users\ACER\game-studio` con credenciales de git configuradas (credential helper; nunca escribir tokens en el repo).
+
+```powershell
+# 1) Validación obligatoria en orden
+npx tsc --noEmit
+npm run build
+npx vitest run
+
+# 2) Commit del código en main
+git add -A
+git commit -m "APEX RUSH x.y.z: descripción"
+git push origin main
+
+# 3) Publicar el contenido de dist/ en gh-pages (rama huérfana o directorio temporal)
+$pub = "$env:TEMP\apex-gh-pages"
+if (Test-Path $pub) { Remove-Item -Recurse -Force $pub }
+New-Item -ItemType Directory -Force -Path $pub | Out-Null
+Get-ChildItem dist -Force | Copy-Item -Destination $pub -Recurse -Force
+git -C $pub init -b gh-pages
+git -C $pub config user.name "jarv26-ux"
+git -C $pub config user.email "jarv26-ux@users.noreply.github.com"
+git -C $pub add -A
+git -C $pub commit -m "Publicar APEX RUSH x.y.z"
+git -C $pub push https://github.com/jarv26-ux/apex-rush.git gh-pages --force
+```
+
+> Alternativa sin `--force`: si ya existe la rama `gh-pages` en el remoto, clonarla en un directorio temporal, reemplazar su contenido por `dist/` (incluido `.nojekyll`), commit y push normal. No usar `--force` sobre `main`.
+
+Tras el push, GitHub Pages reconstruye el sitio automáticamente en 1–5 minutos. La rama publicada debe contener `.nojekyll`; los archivos empiezan por `_` o `.` solo se sirven si Jekyll está desactivado.
+
+## 4. Límites de GitHub Pages (plan gratuito)
+| Límite | Valor | Impacto en APEX RUSH |
+|---|---|---|
+| Tamaño recomendado del sitio publicado | ≤ 1 GB | El sitio pesa ~8,9 MB (bundle principal 8,29 MB + GLB ~0,41 MB + estáticos) |
+| Tráfico mensual (límite blando) | 100 GB/mes | Un bundle de 8,29 MB permite ~12 000 cargas/mes; vigilar si se difunde |
+| Builds por hora (límite blando) | 10 | Suficiente para publicaciones manuales |
+| Tamaño por archivo | ≤ 100 MB | El mayor es `assets/index-*.js` (~8,3 MB) |
+| Repositorio recomendado | ≤ 1 GB | `main` excluye `node_modules/`, `dist/` y `capturas/` (medios pesados) |
+| Contenido | Solo estático, repositorio público | Juego 100 % cliente; guardado en `localStorage` |
+| Cabeceras HTTP | No personalizables | Sin cabeceras propias de caché/seguridad; las gestiona GitHub Pages |
+| Caché CDN | ~10 minutos | Una publicación puede tardar en reflejarse en todos los nodos |
+| Reescrituras SPA | No disponibles | No se usan rutas SPA; todo es relativo a `/apex-rush/` |
+
+## 5. Seguridad
+- El token de GitHub **no** está en el repositorio, en `docs/`, en `CHANGELOG.md`, en `.git/config` ni en la URL del remoto (`origin` es `https://github.com/jarv26-ux/apex-rush.git`).
+- La autenticación se toma en memoria del credential helper de git solo durante el comando de push mediante una cabecera `http.extraheader` efímera.
+- `.gitignore` excluye `node_modules/`, `dist/`, `capturas/`, `android/`, `ios/`, `.env`, `.env.*` y archivos locales.
+- El sitio es público y no contiene secretos ni código de servidor; el juego no envía datos a terceros y los récords se guardan solo en `localStorage`.
+
+## 6. Verificación realizada (2026-12-16)
+| Recurso | URL | Resultado |
+|---|---|---|
+| Página raíz | `https://jarv26-ux.github.io/apex-rush/` | HTTP 200, `text/html; charset=utf-8` |
+| Bundle JS | `./assets/index-CweTuFkF.js` | HTTP 200, `application/javascript`, 8 289 104 bytes |
+| Modelo Lamborghini | `./assets/modelos/lamborghini.glb` | HTTP 200, `model/gltf-binary`, 114 200 bytes |
+| Modelo Mercedes | `./assets/modelos/mercedes.glb` | HTTP 200, `model/gltf-binary`, 173 648 bytes |
+| Modelo Mustang | `./assets/modelos/mustang.glb` | HTTP 200, `model/gltf-binary`, 123 460 bytes |
+| Manifest | `./manifest.webmanifest` | HTTP 200, `application/manifest+json`, 628 bytes |
+| Icono SVG | `./icon.svg` | HTTP 200, `image/svg+xml`, 771 bytes |
+| Icono 192 | `./icons/icon-192.png` | HTTP 200, `image/png`, 192×192 reales, 16 596 bytes |
+| Icono 512 | `./icons/icon-512.png` | HTTP 200, `image/png`, 512×512 reales, 107 554 bytes |
+| robots.txt | `./robots.txt` | HTTP 200, `text/plain`, 23 bytes |
+| Rutas del HTML | `href`/`src` del `index.html` publicado | Todas relativas (`./icon.svg`, `./manifest.webmanifest`, `./icons/icon-192.png`, `./assets/...`) y resueltas en `/apex-rush/` |
+| Compresión | Cabeceras con `Accept-Encoding: gzip, br` | `Content-Encoding: gzip` en HTML (724 bytes), bundle JS (1 838 365 bytes) y GLB (27 736 bytes); `Strict-Transport-Security` y `Cache-Control: max-age=600` |
+| Navegador real (Chrome headless vía CDP) | Carga de la URL pública en 1280×720 | Canvas activo (ancho 1264), título `APEX RUSH · Arcade Racing`, 0 errores de consola; recursos `manifest.webmanifest`, `icon.svg`, `icons/icon-192.png` y `assets/modelos/lamborghini.glb` con estado 200 y 0 fallos de red |
+
+### Comprobación manual rápida
+```powershell
+Invoke-WebRequest "https://jarv26-ux.github.io/apex-rush/" -UseBasicParsing | Select-Object StatusCode
+Invoke-WebRequest "https://jarv26-ux.github.io/apex-rush/assets/modelos/lamborghini.glb" -UseBasicParsing | Select-Object StatusCode, RawContentLength
+Invoke-WebRequest "https://jarv26-ux.github.io/apex-rush/manifest.webmanifest" -UseBasicParsing | Select-Object StatusCode
+```

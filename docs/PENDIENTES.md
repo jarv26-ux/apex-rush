@@ -12,7 +12,7 @@
 - [ ] (optimización) Instancias/thin instances para vegetación, gradas y rivales, y revisiones de draw calls (~245 mallas activas en carrera móvil) — media — bloquea a: @optimizacion
 - [ ] (optimización) Sombras desactivables en calidad `bajo` (hoy 1024 móvil / 2048 escritorio siempre activas) — media — bloquea a: @graficos
 - [ ] (audio) Mover parámetros de síntesis (volúmenes, filtros, notas) a `src/data/audio.json` y validar por oído; añadir música adaptativa — media — bloquea a: @audio
-- [ ] (release) Empaquetado Android con Capacitor y PWA opcional; versionado y `CHANGELOG.md` — media — bloquea a: @release
+- [ ] (release) Empaquetado Android con Capacitor y service worker PWA para uso offline (manifest e iconos ya publicados) — media — bloquea a: @release
 - [ ] (localización) Traducciones adicionales (solo existe `es`; la estructura i18n está lista) — baja — bloquea a: @localizacion
 - [ ] (qa) Instalar Playwright si se quieren pruebas de humo versionadas en el repo (hoy los arneses CDP viven en carpeta temporal) — baja — bloquea a: @qa
 - [ ] (qa) Pruebas de balance con pilotos humanos de distintos niveles (hoy: piloto automático en tests y vuelta completa en smoke) — baja — bloquea a: @qa
@@ -32,3 +32,4 @@
 - [x] (gráficos) Carrocerías GLB de Blender para Lamborghini, Mustang y Mercedes, con respaldo procedural; materiales PBR con clearcoat y entorno de reflejos procedural equilibrado para que la pintura no se lave (D-016, D-018)
 - [x] (ui) Menú con selector de modo y récord de derrape, nombres largos sin recorte (Mustang Dark Horse · 2/6), panel vertical recolocado, HUD de puntos/combo con cronómetro etiquetado "TIEMPO", pausa, fin de partida y controles táctiles verificados en escritorio, móvil emulado y build de producción (D-011)
 - [x] (qa) Pruebas unitarias (51) y de humo en Chrome real; capturas de los tres modos con GPU Intel UHD 630 (~60 FPS) sin errores de consola (D-020)
+- [x] (release) Publicación web global en GitHub Pages: **https://jarv26-ux.github.io/apex-rush/** (repo `jarv26-ux/apex-rush`, `main` + `gh-pages`, HTTPS, build Vite relativo, GLB, manifest, iconos 192/512, `CHANGELOG.md` 0.1.0 y `docs/13_PUBLICACION.md`; D-021)
