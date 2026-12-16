@@ -2,10 +2,12 @@
  * Catálogo de datos ajustables del juego (categorías y circuito).
  * Única puerta de entrada a los JSON de src/data para el resto del código.
  */
+import audioJson from "../data/audio.json";
 import categoriasJson from "../data/categorias.json";
 import modosJson from "../data/modos.json";
 import pistaJson from "../data/pista.json";
 import rivalesJson from "../data/rivales.json";
+import type { ConfigAudio } from "../audio/ConfigAudio";
 import type { EstadisticasVehiculo } from "./FisicaAuto";
 
 export type TipoVehiculo = "auto" | "moto";
@@ -52,6 +54,9 @@ export interface ConfigPista {
 
 export const CATEGORIAS: Categoria[] = categoriasJson.categorias as Categoria[];
 export const CONFIG_PISTA: ConfigPista = pistaJson;
+
+/** Parámetros de audio (buses, motor, derrape y recetas de SFX) validados por tests. */
+export const AUDIO: ConfigAudio = audioJson as ConfigAudio;
 
 export interface ConfigRivales {
   nombres: string[];

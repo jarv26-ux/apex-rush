@@ -11,7 +11,8 @@
 - [ ] (optimización) Reducir el bundle inicial (~8,29 MB; 1,83 MB gzip) con code splitting dinámico o carga diferida de escenas, manteniendo imports raíz — media — bloquea a: @optimizacion
 - [ ] (optimización) Instancias/thin instances para vegetación, gradas y rivales, y revisiones de draw calls (~245 mallas activas en carrera móvil) — media — bloquea a: @optimizacion
 - [ ] (optimización) Sombras desactivables en calidad `bajo` (hoy 1024 móvil / 2048 escritorio siempre activas) — media — bloquea a: @graficos
-- [ ] (audio) Mover parámetros de síntesis (volúmenes, filtros, notas) a `src/data/audio.json` y validar por oído; añadir música adaptativa — media — bloquea a: @audio
+- [ ] (audio) Validación auditiva humana en PC y móvil real del audio procedural por capas (equilibrio motor/SFX/derrape, perfiles por vehículo, pops y arranque en iOS/Safari) — alta — bloquea a: @audio, @qa
+- [ ] (audio) Música adaptativa por estados (menú / carrera / última vuelta) y, si se desea, capas de ambiente — baja — bloquea a: @audio
 - [ ] (release) Empaquetado Android con Capacitor y service worker PWA para uso offline (manifest e iconos ya publicados) — media — bloquea a: @release
 - [ ] (localización) Traducciones adicionales (solo existe `es`; la estructura i18n está lista) — baja — bloquea a: @localizacion
 - [ ] (qa) Instalar Playwright si se quieren pruebas de humo versionadas en el repo (hoy los arneses CDP viven en carpeta temporal) — baja — bloquea a: @qa

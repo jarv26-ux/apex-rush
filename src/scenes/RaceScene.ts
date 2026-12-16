@@ -147,6 +147,7 @@ export class RaceScene {
       ? new ControlesTactiles(this.adt, servicios.entrada, () => this.pausar())
       : null;
 
+    servicios.audio.seleccionarPerfil(this.categoria.id);
     servicios.audio.iniciarMotor();
     this.hud.mostrarCuenta(t("hud.cuenta.3"), 1.0);
     this.sincronizarVisuales(0, entradaNeutra());
@@ -380,6 +381,8 @@ export class RaceScene {
     const velocidad = Math.abs(jugador.velocidad);
     const intensidad = velocidad > 3 ? Math.max(jugador.derrape, lectura.frenoMano ? 0.85 : 0) : 0;
     this.efectos.actualizarDerrape(jugador.x, jugador.z, jugador.yaw, intensidad, esMoto ? 0.5 : 0.78, esMoto ? 0.9 : 1.45);
+    // Chirrido de neumáticos: intensidad del derrape y velocidad relativa a la máxima.
+    this.servicios.audio.actualizarDerrape(intensidad, limitar(velocidad / this.categoria.velocidadMax, 0, 1));
 
     this.entorno.centrarSombras(jugador.x, jugador.z);
     this.camara.actualizar(

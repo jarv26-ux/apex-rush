@@ -29,6 +29,7 @@
 | TC-21 | Modo derrape | Derrape iniciado | Mantener freno de mano y encadenar derrapes | Puntos por velocidad × ángulo, multiplicador x1–x5, combo, fin a los 90 s con récord por vehículo | OK (Vitest + capturas) |
 | TC-22 | Modo mixto | Mixto iniciado | Acelerar y observar la parrilla | Alterna autos y MotoGP sin repetir el del jugador; cada rival usa las prestaciones de su vehículo | OK (Vitest + capturas) |
 | TC-23 | Carrocerías GLB y PBR | Menú y carrera | Seleccionar Lamborghini, Mustang y Mercedes | Cargan los GLB con pintura PBR, cristales y reflejos; respaldo procedural si falta el archivo | OK (capturas) |
+| TC-24 | Publicación pública (GitHub Pages) | `https://jarv26-ux.github.io/apex-rush/` (rama `gh-pages`) | 1) Comprobar HTTP/TLS de la raíz, bundle, GLB, manifest e iconos 2) Abrir en Chrome headless 1920×1080 (ANGLE D3D11), clic en CORRER y medir FPS 3) Repetir en móvil emulado 390×844 DPR 2 táctil (tocar CORRER y mantener GAS) 4) Acceso desde proxy externo | Todo 200 (bundle con gzip), 0 errores de consola/red, 0 peticiones a localhost o `/assets/` absolutas, GLB cargados en menú y carrera, controles táctiles visibles y respuesta al toque, FPS ~60 | OK (smoke público 2026-12-16) |
 
 ## 2. Bugs
 ### BUG-001 — Cielo blanco en lugar de degradado atardecer
@@ -104,6 +105,25 @@
 - Pack final de medios en `capturas/` con GPU Intel UHD 630 (~60 FPS) y 0 errores de consola: 18 PNG (14 escritorio 1920×1080 y 4 móvil 390×844 / 844×390), `gameplay-apex-rush.mp4` (1280×720, 60 FPS) y `apex-rush-media.zip` con todo el pack.
 - Todos los smoke: 0 errores de consola, 0 excepciones.
 - Nota: no se usa Playwright; el arnés CDP es local y no está versionado en el repo.
+
+### 3.1 Verificación de la publicación pública (TC-24, 2026-12-16)
+URL: `https://jarv26-ux.github.io/apex-rush/` (HTTPS, GitHub Pages/Fastly; `Last-Modified` 2026-12-16 13:59 UTC).
+Arnés: Chrome headless por CDP con GPU real `ANGLE (Intel, Intel(R) UHD Graphics 630, Direct3D11)` y un script nuevo en `%TEMP%\opencode\` (no se reejecutó `capturar-final.mjs`). En producción `window.juego` no existe (`src/main.ts` solo lo expone con `import.meta.env.DEV`), así que la interacción fue con clic/toque reales en coordenadas y los FPS se midieron contando `requestAnimationFrame`.
+
+| Comprobación | Resultado |
+|---|---|
+| Raíz HTTPS | 200 `text/html`; rutas relativas (`./assets/index-CweTuFkF.js`, `./manifest.webmanifest`, `./icon.svg`, `./icons/icon-192.png`) |
+| Bundle `assets/index-CweTuFkF.js` | 200 `application/javascript`; **gzip** (`content-encoding: gzip`, 1 838 365 B comprimidos vs 8 289 104 B sin comprimir) (TLS 1.2/1.3, HSTS presente); 71/71 chunks referenciados responden 200 |
+| Modelos GLB | `lamborghini.glb` (114 200 B), `mustang.glb` (123 460 B), `mercedes.glb` (173 648 B) → 200 `model/gltf-binary` con gzip (~27 KB en red); `f1/nascar/motogp.glb` no existen porque esos vehículos son procedurales (esperado) |
+| Manifest e iconos | `manifest.webmanifest` 200 (`start_url: "./"`, `scope: "./"`); `icon.svg`, `icons/icon-192.png`, `icons/icon-512.png` 200; `favicon.ico` 404 (el HTML declara `icon.svg`) |
+| Localhost / rutas absolutas | 0 peticiones a localhost, 0 a `/assets/...` absolutas (la única cadena "localhost" del bundle es código interno de WebXR de Babylon) |
+| Escritorio 1920×1080 | Canvas 1920×1080 WebGL2 (contexto no perdido); menú con Lamborghini GLB; clic real en CORRER (420,624) → cuenta 3-2-1, 5 rivales, HUD; `lamborghini.glb` 200 en menú y carrera (2 peticiones, 47–61 ms); 0 respuestas ≥400, 0 errores, 0 excepciones, 0 fallidas |
+| FPS escritorio (vsync) | Parrilla + salida **57,4 FPS** (308 cuadros / 5,36 s, p50 16,7 ms, p95 17,0 ms); medición de 8 s **59,2 FPS** (473 / 8,00 s); derrape **56,4 FPS** (140 / 2,48 s, p95 33,3 ms) |
+| Móvil 390×844 DPR 2 (UA Android, 5 toques, `Emulation.setTouchEmulationEnabled`) | Canvas 585×1266 (ratio 1,5); menú con Lamborghini GLB; toque real en CORRER (195,754) → carrera; controles táctiles visibles (`touchIzq` `<`, `touchDer` `>`, `touchDrift` DRIFT, `touchNitro` NITRO, `touchFreno` FRENO, `touchGas` GAS, `touchPausa` `II`); mantener GAS (348,802) 3,7 s → HUD sube de 0 a 15 km/h y el coche avanza (eventos `pointerdown/touchstart` recibidos en el canvas); 12 peticiones, todas 200; 0 errores, 0 excepciones, 0 fallidas |
+| FPS móvil | **60,0 FPS** (235 cuadros / 3,91 s, p50 16,7 ms, p95 16,8 ms). No se pudo usar `engine.getFps()` en producción por no estar expuesto `window.juego`; se midió con `requestAnimationFrame` |
+| Acceso externo | `https://api.allorigins.win/raw?url=…` → 408 RequestTimeout (proxy de terceros); `https://r.jina.ai/https://jarv26-ux.github.io/apex-rush/` → 200 con título "APEX RUSH · Arcade Racing" (no bloqueante) |
+| Capturas | `capturas/verificacion-publica/`: `escritorio-menu.png`, `escritorio-post-clic.png`, `escritorio-01-parrilla-cuenta.png`, `escritorio-02-carrera-en-pista.png`, `escritorio-03-derrape.png`, `escritorio-carrera.png`, `escritorio-derrape.png`, `movil-01-menu.png` … `movil-06-tras-soltar.png`; informes `informe-*.json` |
+| Observaciones no bloqueantes | El build local (`npm run build`) genera el mismo `index-CweTuFkF.js` (8 289,10 kB, gzip 1 826,87 kB), por lo que lo publicado coincide con `main`; bundle grande por Babylon sin tree-shaking (ya en `PENDIENTES.md`); 24 avisos `GL_INVALID_VALUE: glGetProgramiv: Program object expected.` al entrar en carrera (escritorio y móvil, ANGLE al compilar shaders) y 2 avisos `AudioContext was not allowed to start` en móvil headless antes del gesto (política de autoplay); sin errores. Acelerar sin girar saca el coche a la hierba ("¡VUELVE A LA PISTA!"), comportamiento esperado |
 
 ## 4. Balance
 | Métrica | Valor medido | Objetivo | Estado |

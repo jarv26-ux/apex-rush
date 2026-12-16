@@ -3,6 +3,26 @@
 Todos los cambios relevantes de APEX RUSH se documentan en este archivo.
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y versionado `MAYOR.MENOR.PARCHE`.
 
+## [0.1.1] - 2026-12-16
+
+Republicación en el mismo enlace con audio procedural realista.
+
+### Añadido
+- Motor sintetizado por capas: banco de sierras desafinadas + sub + armónicos, escape de ruido filtrado, saturación suave, filtro resonante, AM de combustión, turbo y pops de escape al soltar el acelerador.
+- Perfiles de motor por vehículo (`motor.perfiles` en `audio.json`): Lamborghini/F1/MotoGP más agudos y brillantes; Mustang/NASCAR más graves y roncos; Mercedes y F1 con más turbo.
+- SFX ricos por capas: clic con transitorio, cuenta atrás con cuerpo, salida con quinta y soplo, campana FM de vuelta rápida, fanfarria de meta, quién de nitro y choque metálico.
+- Chirrido continuo de derrape (ruido resonante + sierra con vibrato) sincronizado con la intensidad y la velocidad en `RaceScene`.
+- Mezcla con buses Motor/SFX/UI/Derrape y compresor limitador antes del máster; API `setVolumen(bus, valor)`, `seleccionarPerfil(id)` y `actualizarDerrape(intensidad, velocidad)`.
+- Todos los parámetros de audio en `src/data/audio.json` (leídos vía `Catalogo.AUDIO`) y pruebas `tests/audio.test.ts`.
+
+### Cambiado
+- `AudioManager` pasa a ser fachada del grafo de audio; la síntesis vive en `Motor`, `CadenaMotor`, `PerfilMotor`, `Pops`, `Sfx`, `Derrape`, `Utilidades` y `ConfigAudio`.
+- `RaceScene` selecciona el perfil del vehículo al montar la carrera y actualiza el derrape cada frame; `Catalogo` expone la configuración de audio.
+- Versión del proyecto a `0.1.1`; republicación del sitio en GitHub Pages con el nuevo bundle.
+
+### Corregido
+- Sustituido el motor de dos osciladores y los SFX secos ("sonido de 1 bit") por síntesis con cuerpo, armónicos y transitorios.
+
 ## [0.1.0] - 2026-12-16
 
 Primera versión pública de APEX RUSH, jugable desde navegador en PC y móvil.
