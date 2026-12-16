@@ -1,0 +1,8 @@
+{
+  "nombres": ["Vega", "Nitro", "Kira", "Rex", "Nova"],
+  "colores": ["#00e676", "#ff4081", "#7c4dff", "#00b0ff", "#ff6d00"],
+  "secundarios": ["#0b1f16", "#2a0b17", "#160b2a", "#061a26", "#2a1506"],
+  "numeros": ["7", "12", "33", "58", "91"],
+  "ritmo": [0.93, 0.9, 0.88, 0.86, 0.84],
+  "aceleracionLateral": [46, 43, 40, 37, 34]
+}

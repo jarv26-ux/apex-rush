@@ -1,0 +1,11 @@
+{
+  "calidadPorDefecto": "medio",
+  "escalaRenderMovil": 1.5,
+  "escalaRenderEscritorio": 2,
+  "fpsObjetivo": 60,
+  "idiomaPorDefecto": "es",
+  "guardado": {
+    "clave": "game-studio-save",
+    "version": 2
+  }
+}

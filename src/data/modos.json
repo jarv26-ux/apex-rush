@@ -1,0 +1,28 @@
+{
+  "modos": [
+    {
+      "id": "carrera",
+      "nombre": "Carrera",
+      "descripcion": "3 vueltas contra 5 rivales de tu misma categoría.",
+      "vueltas": 3,
+      "rivales": 5,
+      "tiempoDerrape": 0
+    },
+    {
+      "id": "derrape",
+      "nombre": "Derrape",
+      "descripcion": "90 segundos para encadenar derrapes, subir el multiplicador y batir tu récord.",
+      "vueltas": 0,
+      "rivales": 0,
+      "tiempoDerrape": 90
+    },
+    {
+      "id": "mixto",
+      "nombre": "Mixto",
+      "descripcion": "Autos deportivos y motos GP comparten parrilla en una carrera de 3 vueltas.",
+      "vueltas": 3,
+      "rivales": 5,
+      "tiempoDerrape": 0
+    }
+  ]
+}
