@@ -186,6 +186,18 @@ Arnés `qa-fase56-dev.mjs` contra Vite dev `http://localhost:5174/` (Chrome head
 | Invulnerabilidad y recuperación | Capturas 39–40; parpadeo 1,5 s; `estadoFinalMoto = {q:619.6, vel:34, velocidad:5.13, caida:0, invulnerable:1.21}`; segundo `choque` t=71 118 ms fuerza 1, `caidaMoto: true` con W mantenida contra el muro tras recuperarse → comportamiento esperado, no bug |
 | Capturas revisadas | 20–27 y 31–40 (día/noche/lluvia, auto y moto, cabina, caída y recuperación); capturas temporales de depuración (`dbg-*`, `iso-*`, `t2-*`, `t3-*`, `t4-*`) eliminadas |
 
+### 3.3 Verificación de la publicación pública 0.2.0 (2026-12-17)
+URL: `https://jarv26-ux.github.io/apex-rush/` (rama `gh-pages`, commit `8966bb4`; `main` en `95b5818`). Arnés `qa-publica-020.mjs` en Chrome headless 1920×1080 con ANGLE/D3D11 (GPU Intel UHD 630), sin `window.juego` (`undefined`), caché desactivada; capturas e informe en `capturas/verificacion-publica-020/`.
+
+| Comprobación | Resultado |
+|---|---|
+| Propagación y HTTP | HTML público con `assets/index-D6uKtgrY.js` en <10 s; raíz 200 gzip; bundle 200 gzip (1 853 549 B transferidos); `lamborghini.glb` 200 gzip ×2 (menú y carrera, 28 036 B transferidos, 119–283 ms) |
+| Carga y consola | Canvas 1920×1080, título `APEX RUSH · Arcade Racing`, 0 errores, 0 excepciones, 24 avisos `GL_INVALID_VALUE` de ANGLE al compilar shaders (idénticos a 0.1.1, no bloqueantes) |
+| Menú | Selector `Huracán STO · 1/12`, ayuda con C/N/R, botón CORRER (`pub-01-menu.png`) |
+| Carrera y cabina | Clic real en CORRER + W/D; C muestra salpicadero, volante girado y panel digital cian (`pub-02`, `pub-03`); N cambia a cielo nocturno con ventanas encendidas (`pub-04`); R añade lluvia y gotas (`pub-05`); C vuelve a persecución con noche y lluvia (`pub-06`) |
+| FPS | Persecución inicial: medio 40,5 FPS en 3,95 s (p50 16,7 ms, p95 33,4 ms) por un tirón de 533 ms al compilar shaders; cabina con noche y lluvia: **58,9 FPS** medios (599 cuadros / 10,18 s, p50 16,7 ms, p95 17,0 ms, máximo 33,5 ms) |
+| Observación | El coche sale a la hierba si se mantiene W sin girar el tiempo suficiente (comportamiento esperado; «¡VUELVE A LA PISTA!» visible en las capturas) |
+
 ## 4. Balance
 | Métrica | Valor medido | Objetivo | Estado |
 |---|---|---|---|

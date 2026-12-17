@@ -1,6 +1,6 @@
 # 13 · Publicación
 
-> **Estado: publicado (0.1.1)** · Responsable: @release · Actualizado: 2026-12-16
+> **Estado: publicado (0.2.0)** · Responsable: @release · Actualizado: 2026-12-17
 
 ## 1. URL pública
 | Campo | Valor |
@@ -11,7 +11,7 @@
 | Rama de código fuente | `main` |
 | Rama publicada (sitio) | `gh-pages` (huérfana, solo contenido de `dist/`) |
 | Protocolo | HTTPS (forzado por GitHub Pages) |
-| Versión publicada | `0.1.1` (2026-12-16; audio procedural realista) |
+| Versión publicada | `0.2.0` (2026-12-17; fases 1–6 visuales, clima día/noche/lluvia, cabina 1.ª persona y choques con caída) |
 | Alcance | PC (teclado) y móvil (táctil, vertical y horizontal), navegador |
 
 ## 2. Infraestructura
@@ -60,10 +60,10 @@ Tras el push, GitHub Pages reconstruye el sitio automáticamente en 1–5 minuto
 ## 4. Límites de GitHub Pages (plan gratuito)
 | Límite | Valor | Impacto en APEX RUSH |
 |---|---|---|
-| Tamaño recomendado del sitio publicado | ≤ 1 GB | El sitio pesa ~8,9 MB (bundle principal 8,29 MB + GLB ~0,41 MB + estáticos) |
-| Tráfico mensual (límite blando) | 100 GB/mes | Un bundle de 8,29 MB permite ~12 000 cargas/mes; vigilar si se difunde |
+| Tamaño recomendado del sitio publicado | ≤ 1 GB | El sitio pesa ~8,9 MB (bundle principal 8,34 MB + GLB ~0,41 MB + estáticos) |
+| Tráfico mensual (límite blando) | 100 GB/mes | Un bundle de 8,34 MB permite ~12 000 cargas/mes; vigilar si se difunde |
 | Builds por hora (límite blando) | 10 | Suficiente para publicaciones manuales |
-| Tamaño por archivo | ≤ 100 MB | El mayor es `assets/index-*.js` (~8,3 MB) |
+| Tamaño por archivo | ≤ 100 MB | El mayor es `assets/index-*.js` (~8,34 MB) |
 | Repositorio recomendado | ≤ 1 GB | `main` excluye `node_modules/`, `dist/` y `capturas/` (medios pesados) |
 | Contenido | Solo estático, repositorio público | Juego 100 % cliente; guardado en `localStorage` |
 | Cabeceras HTTP | No personalizables | Sin cabeceras propias de caché/seguridad; las gestiona GitHub Pages |
@@ -114,3 +114,19 @@ Se republicó el mismo enlace con el audio procedural realista (motor por capas,
 | GLB | `lamborghini.glb` 114 200 B, `mercedes.glb` 173 648 B y `mustang.glb` 123 460 B → HTTP 200 `model/gltf-binary` |
 | Manifest, iconos y robots | `manifest.webmanifest` (628 B), `icon.svg` (771 B), `icons/icon-192.png` (16 596 B), `icons/icon-512.png` (107 554 B) y `robots.txt` (23 B) → HTTP 200 |
 | URL verificada | **https://jarv26-ux.github.io/apex-rush/** (misma URL, sin bloqueos) |
+
+## 8. Publicación 0.2.0 (2026-12-17)
+Se publicaron las fases 1–6 (acabado visual de vehículos, entorno urbano, ciclo día/noche y lluvia, física mojada, cabina 1.ª persona y choques con caída de moto) en el mismo enlace, sin cambiar infraestructura ni URL.
+
+| Paso | Resultado |
+|---|---|
+| Código en `main` | Commit `95b5818` — 40 archivos (35 modificados y 5 nuevos: `Clima.ts`, `EntornoDetalles.ts`, `CabinaPrimeraPersona.ts`, `PanelDigital.ts` y `docs/14_BLENDER_MCP.md`), docs y versión `0.2.0` |
+| Sitio en `gh-pages` | Commit `8966bb4` — contenido de `dist/` (88 archivos versionados, `.nojekyll` incluido) |
+| Build | `npx tsc --noEmit` OK · `npm run build` OK · `npx vitest run` 9 archivos / 60 pruebas OK; bundle `assets/index-D6uKtgrY.js` (8 338 714 B; gzip 1 841,71 kB) |
+| Propagación | El HTML público pasó a `assets/index-D6uKtgrY.js` en <10 s (comprobado con `Cache-Control: no-cache`) |
+| Página raíz y bundle | Raíz HTTP 200 `text/html` gzip; bundle HTTP 200 `application/javascript` gzip; 1 853 549 B transferidos en la carga medida; 0 peticiones a localhost |
+| GLB y estáticos | `lamborghini.glb` 200 gzip (28 036 B transferidos en 119–283 ms, 2 peticiones: menú y carrera); manifest, iconos y robots sin cambios (200) |
+| Navegador real (QA pública) | Chrome headless 1920×1080, ANGLE/D3D11 Intel UHD 630, sin `window.juego` (`undefined`): canvas 1920×1080, título `APEX RUSH · Arcade Racing`, 0 errores, 0 excepciones, 24 avisos `GL_INVALID_VALUE` de ANGLE al compilar shaders (mismos que 0.1.1, no bloqueantes) |
+| Interacción | Clic real en CORRER, W/D para conducir; C → cabina (salpicadero, volante, panel cian); N → noche (cielo azul oscuro, ventanas encendidas); R → lluvia (partículas y gotas); C → persecución con noche y lluvia |
+| FPS medido | Persecución inicial: p50 16,7 ms, p95 33,4 ms, medio 40,5 FPS en 3,95 s por un tirón de carga de shaders de 533 ms al entrar en carrera; cabina con noche y lluvia: **58,9 FPS** medios (599 cuadros / 10,18 s, p50 16,7 ms, p95 17,0 ms, máx 33,5 ms) |
+| Capturas e informe | `capturas/verificacion-publica-020/`: `pub-01-menu.png` (selector 1/12), `pub-02-persecucion.png`, `pub-03-cabina.png`, `pub-04-cabina-noche.png`, `pub-05-cabina-noche-lluvia.png`, `pub-06-persecucion-noche-lluvia.png` e `informe-publica-020.json` |
