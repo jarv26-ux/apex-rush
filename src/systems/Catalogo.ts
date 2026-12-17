@@ -84,15 +84,26 @@ export function obtenerModo(id: string): Modo {
 }
 
 /**
- * Parrilla mixta: autos y moto GP alternados, sin repetir la categoría del jugador.
- * Devuelve exactamente `cantidad` categorías (cicla si se piden más que disponibles).
+ * Parrilla mixta dinámica: excluye la categoría del jugador y alterna autos y
+ * motos disponibles (si el jugador lleva auto, la primera moto entra en la 2.ª
+ * posición; si se acaban las motos, siguen los autos). Cicla si faltan rivales.
  */
 export function categoriasParrillaMixta(propia: Categoria, cantidad: number): Categoria[] {
-  const orden = ["lamborghini", "mustang", "mercedes", "motogp", "f1", "nascar"];
-  const disponibles = orden.filter((id) => id !== propia.id).map(obtenerCategoria);
+  const disponibles = CATEGORIAS.filter((c) => c.id !== propia.id);
+  const autos = disponibles.filter((c) => c.tipo === "auto");
+  const motos = disponibles.filter((c) => c.tipo === "moto");
+  const orden: Categoria[] = [];
+  let iAuto = 0;
+  let iMoto = 0;
+  while (iAuto < autos.length || iMoto < motos.length) {
+    if (iAuto < autos.length) orden.push(autos[iAuto++]);
+    if (iMoto < motos.length) orden.push(motos[iMoto++]);
+  }
+  const total = Math.max(0, Math.floor(cantidad));
+  if (orden.length === 0) return [];
   const resultado: Categoria[] = [];
-  for (let i = 0; i < Math.max(0, cantidad); i++) {
-    resultado.push(disponibles[i % disponibles.length]);
+  for (let i = 0; i < total; i++) {
+    resultado.push(orden[i % orden.length]);
   }
   return resultado;
 }

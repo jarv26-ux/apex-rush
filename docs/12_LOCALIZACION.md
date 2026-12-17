@@ -1,6 +1,6 @@
 # 12 · Localización
 
-> **Estado: implementado (solo español)** · Responsable: @localizacion · Fuente: `00_VISION.md` · Actualizado: 2026-12-15
+> **Estado: implementado (solo español)** · Responsable: @localizacion · Fuente: `00_VISION.md` · Actualizado: 2026-12-16
 > Cadenas: `src/i18n/es.json` · Cargador: `src/i18n/index.ts`
 
 ## 1. Idiomas
@@ -18,7 +18,7 @@
 | Estadísticas | `stat.velocidad`, `stat.aceleracion`, `stat.agarre`, `stat.giro` | "Velocidad", "Aceleración", "Agarre", "Giro" | Barras de estadísticas | ≤ 12 caracteres |
 | HUD | `hud.vuelta`, `hud.mejor`, `hud.nitro`, `hud.kmh`, `hud.pausa`, `hud.reanudar`, `hud.reiniciar`, `hud.menu`, `hud.cuenta.3/2/1/ya`, `hud.vueltaRapida`, `hud.record`, `hud.ultimaVuelta`, `hud.meta`, `hud.fueraPista` | "VUELTA", "NITRO", "PAUSA", "¡YA!", "¡VUELTA RÁPIDA!" | HUD en carrera, avisos y overlay de pausa | Mensajes ≤ 24 caracteres; botones ≤ 10 |
 | Fin de carrera | `fin.titulo`, `fin.posicion`, `fin.mejorVuelta`, `fin.record`, `fin.sinVuelta` | "CARRERA TERMINADA", "POSICIÓN", "¡NUEVO RÉCORD PERSONAL!", "--:--.--" | Overlay de fin | Título ≤ 20; aviso ≤ 26 |
-| Táctil | `touch.izq`, `touch.der`, `touch.gas`, `touch.freno`, `touch.nitro`, `touch.derrape`, `touch.pausa` | "<", ">", "GAS", "FRENO", "NITRO", "DRIFT", "II" | Botones táctiles | ≤ 5 caracteres |
+| Táctil | `touch.izq`, `touch.der`, `touch.gas`, `touch.freno`, `touch.nitro`, `touch.derrape`, `touch.pausa` | "<", ">", "ACELERAR", "FRENO", "NITRO", "DRIFT", "II" | Botones táctiles | `touch.gas` ≤ 8 (ancho de botón dinámico); resto ≤ 5 |
 
 - Claves definidas pero no consumidas actualmente: `menu.elegir` y `menu.pista` (reservadas para futuras pantallas). Las descripciones de categoría se resuelven dinámicamente como `cat.${id}.desc`.
 - Nombres de categorías, rivales y números vienen de `categorias.json` y `rivales.json` (no se traducen en el MVP).
@@ -37,7 +37,7 @@
 
 ## 5. Riesgos
 - **Textos que se cortan:** descripciones y ayuda usan `textWrapping = true` con alturas fijas; en inglés suelen ser más cortos, pero conviene revisar en 390×844.
-- **Longitudes en botones:** los botones de pausa y fin usan anchos fijos (pila 300·e / 420·e); textos como "REANUDAR" caben, pero traducciones más largas (p. ej. "FORTSETZEN") podrían desbordar.
+- **Longitudes en botones:** los botones de pausa y fin usan anchos fijos (pila 300·e / 420·e); textos como "REANUDAR" caben, pero traducciones más largas (p. ej. "FORTSETZEN") podrían desbordar. `touchGas` calcula su ancho con la longitud de la etiqueta (`touch.gas`: "ACELERAR", 8 caracteres, ya no aplica el límite de 5); traducciones más largas deben revisarse en 390×844 porque el botón crece hacia la izquierda y puede acercarse a `touchFreno` y a los botones de dirección.
 - **Glifos:** la fuente es `Segoe UI, Arial, sans-serif`; los caracteres españoles están verificados. Para otros alfabetos haría falta fuente con cobertura.
 - **Concatenaciones:** los textos de vuelta se construyen como `` `${t("hud.vuelta")} ${numero} · ${tiempo}` ``, lo que puede requerir orden distinto en otros idiomas.
 - **Fallback visible:** una clave mal escrita devuelve la propia clave (visible en pantalla) y avisa por consola en desarrollo; las pruebas de i18n comprueban las claves críticas.

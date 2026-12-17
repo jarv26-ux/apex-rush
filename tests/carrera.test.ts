@@ -5,6 +5,7 @@ import { Carrera } from "../src/systems/Carrera";
 import { CONFIG_PISTA, obtenerCategoria } from "../src/systems/Catalogo";
 import { entradaNeutra } from "../src/systems/FisicaAuto";
 import type { EntradaConduccion } from "../src/systems/FisicaAuto";
+import { posicionIA } from "../src/systems/IA";
 import { Pista } from "../src/systems/Pista";
 
 const DT = 1 / 60;
@@ -156,5 +157,154 @@ describe("Carrera", () => {
       expect(meta.resultado.mejorVueltaMs).toBe(c.mejorVueltaMs);
     }
     expect(c.resultado()).toEqual(meta?.tipo === "meta" ? meta.resultado : null);
+  });
+
+  it("choque contra el muro: emite evento con punto de impacto, pierde velocidad y rebota", () => {
+    const c = crearCarrera();
+    while (c.fase === "cuenta") c.paso(DT, entradaNeutra());
+    const e = c.estadoJugador;
+    const p = c.pista.posicionEn(60);
+    const ub = c.pista.masCercano(p.x, p.z);
+    const limite = c.pista.ancho / 2 + c.pista.config.margenLateral;
+    const dist = limite + 0.12;
+    e.x = ub.punto.x + ub.punto.rx * dist;
+    e.z = ub.punto.z + ub.punto.rz * dist;
+    e.yaw = p.yaw;
+    e.vx = ub.punto.rx * 20 + Math.sin(p.yaw) * 24;
+    e.vz = ub.punto.rz * 20 + Math.cos(p.yaw) * 24;
+    e.velocidad = e.vx * Math.sin(e.yaw) + e.vz * Math.cos(e.yaw);
+    const velAntes = Math.hypot(e.vx, e.vz);
+
+    const eventos = c.paso(DT, entradaNeutra());
+    const choque = eventos.find((ev) => ev.tipo === "choque");
+    expect(choque).toBeDefined();
+    if (choque && choque.tipo === "choque") {
+      expect(choque.fuerza).toBeGreaterThan(0.15);
+      expect(choque.caidaMoto).toBe(false); // es un auto: no hay caída
+      expect(Math.hypot(choque.x - p.x, choque.z - p.z)).toBeLessThan(limite + 4);
+    }
+    const velDespues = Math.hypot(e.vx, e.vz);
+    expect(velDespues).toBeLessThan(velAntes);
+    // Rebote: la velocidad lateral resultante apunta hacia el interior de la pista.
+    const lateralDespues = e.vx * ub.punto.rx + e.vz * ub.punto.rz;
+    expect(lateralDespues).toBeLessThan(0);
+  });
+
+  it("choque frontal con un rival emite evento, rebota y frena a ambos", () => {
+    const c = crearCarrera();
+    const control = crearCarrera(); // misma carrera sin colisión para comparar la velocidad del rival
+    while (c.fase === "cuenta") c.paso(DT, entradaNeutra());
+    while (control.fase === "cuenta") control.paso(DT, entradaNeutra());
+    const e = c.estadoJugador;
+    const rival = c.rivales[0];
+    const rivalControl = control.rivales[0];
+    // Colocar al jugador justo detrás del rival, cerrando a más velocidad.
+    for (const r of [rival, rivalControl]) {
+      r.estado.progreso = Math.max(r.estado.progreso, 260);
+      r.estado.velocidad = 20;
+    }
+    const p = posicionIA(rival.estado, c.pista);
+    e.x = p.x - Math.sin(p.yaw) * 1.6;
+    e.z = p.z - Math.cos(p.yaw) * 1.6;
+    e.yaw = p.yaw;
+    e.vx = Math.sin(p.yaw) * 34;
+    e.vz = Math.cos(p.yaw) * 34;
+    e.velocidad = 34;
+    control.paso(DT, entradaNeutra());
+
+    const eventos = c.paso(DT, entradaNeutra());
+    const choque = eventos.find((ev) => ev.tipo === "choque");
+    expect(choque).toBeDefined();
+    if (choque && choque.tipo === "choque") {
+      expect(choque.fuerza).toBeGreaterThanOrEqual(0.2);
+      expect(choque.caidaMoto).toBe(false);
+    }
+    expect(e.velocidad).toBeLessThan(34);
+    // El rival frena respecto a la misma carrera sin choque.
+    expect(rival.estado.velocidad).toBeLessThan(rivalControl.estado.velocidad);
+  });
+
+  it("caída de moto: ~1,5 s sin control, invulnerabilidad y recuperación del mando", () => {
+    const moto = new Carrera({
+      pista: new Pista(CONFIG_PISTA),
+      categoria: obtenerCategoria("motogp"),
+      vueltas: CONFIG_PISTA.vueltas,
+      rivales: 0,
+      separacionSalida: CONFIG_PISTA.separacionSalida,
+      recordPrevioMs: null,
+    });
+    while (moto.fase === "cuenta") moto.paso(DT, entradaNeutra());
+    const e = moto.estadoJugador;
+    const p = moto.pista.posicionEn(60);
+    const ub = moto.pista.masCercano(p.x, p.z);
+    const limite = moto.pista.ancho / 2 + moto.pista.config.margenLateral;
+    const dist = limite + 0.12;
+    e.x = ub.punto.x + ub.punto.rx * dist;
+    e.z = ub.punto.z + ub.punto.rz * dist;
+    e.yaw = p.yaw;
+    // Impacto lateral fuerte contra el muro: debe provocar la caída.
+    e.vx = ub.punto.rx * 30 + Math.sin(p.yaw) * 12;
+    e.vz = ub.punto.rz * 30 + Math.cos(p.yaw) * 12;
+    e.velocidad = e.vx * Math.sin(e.yaw) + e.vz * Math.cos(e.yaw);
+
+    const eventosCaida = moto.paso(DT, entradaNeutra());
+    const choque = eventosCaida.find((ev) => ev.tipo === "choque");
+    expect(choque?.tipo === "choque" ? choque.caidaMoto : false).toBe(true);
+    expect(e.caida).toBeGreaterThan(1.3);
+    expect(e.caida).toBeLessThanOrEqual(1.5);
+    expect(e.invulnerable).toBeGreaterThan(e.caida); // dura también la invulnerabilidad posterior
+
+    // Durante la caída no hay control: acelerar y girar no cambian el rumbo ni aceleran.
+    const yawEnCaida = e.yaw;
+    for (let i = 0; i < 30 && e.caida > 0; i++) {
+      moto.paso(DT, { ...entradaNeutra(), acelerar: 1, girar: 1, nitro: true });
+    }
+    expect(e.yaw).toBeCloseTo(yawEnCaida, 5);
+    expect(e.usandoNitro).toBe(false);
+    expect(e.derrape).toBeGreaterThanOrEqual(0.3);
+
+    // Se acaba la caída (~1,5 s en total) pero sigue la invulnerabilidad.
+    let pasos = 0;
+    while (e.caida > 0 && pasos < 200) {
+      moto.paso(DT, entradaNeutra());
+      pasos++;
+    }
+    expect(e.caida).toBe(0);
+    expect(e.invulnerable).toBeGreaterThan(0.8);
+
+    // Mientras es invulnerable no se registran nuevos choques (golpe contra el muro).
+    const pCentro = moto.pista.posicionEn(60);
+    e.x = pCentro.x;
+    e.z = pCentro.z;
+    e.yaw = pCentro.yaw;
+    e.vx = 0;
+    e.vz = 0;
+    const ubInv = moto.pista.masCercano(e.x, e.z);
+    const lateralMuro = 1;
+    const exceso = limite + 0.1;
+    e.x = ubInv.punto.x + ubInv.punto.rx * lateralMuro * exceso;
+    e.z = ubInv.punto.z + ubInv.punto.rz * lateralMuro * exceso;
+    e.vx = ubInv.punto.rx * lateralMuro * 10;
+    e.vz = ubInv.punto.rz * lateralMuro * 10;
+    const eventosInv = moto.paso(DT, entradaNeutra());
+    expect(eventosInv.some((ev) => ev.tipo === "choque")).toBe(false);
+
+    // Al terminar la invulnerabilidad se recupera el control (en el centro de la pista).
+    e.x = pCentro.x;
+    e.z = pCentro.z;
+    e.yaw = pCentro.yaw;
+    e.vx = 0;
+    e.vz = 0;
+    e.velocidad = 0;
+    pasos = 0;
+    while (e.invulnerable > 0 && pasos < 200) {
+      moto.paso(DT, entradaNeutra());
+      pasos++;
+    }
+    expect(e.invulnerable).toBe(0);
+    const yawRecuperado = e.yaw;
+    for (let i = 0; i < 60; i++) moto.paso(DT, { ...entradaNeutra(), acelerar: 1, girar: 1 });
+    expect(e.velocidad).toBeGreaterThan(4);
+    expect(e.yaw).not.toBeCloseTo(yawRecuperado, 2);
   });
 });

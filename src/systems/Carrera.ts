@@ -9,9 +9,12 @@ import { RIVALES } from "./Catalogo";
 import {
   contenerEnPista,
   crearEstadoVehiculo,
+  entradaNeutra,
+  mezclarSuperficie,
   pasoFisica,
   SUPERFICIE_ASFALTO,
   SUPERFICIE_HIERBA,
+  SUPERFICIE_MOJADA,
 } from "./FisicaAuto";
 import type { EntradaConduccion, EstadoVehiculo } from "./FisicaAuto";
 import { calcularBandaElastica, crearEstadoIA, pasoIA, posicionIA } from "./IA";
@@ -19,6 +22,9 @@ import type { EstadoIA, ParametrosIA } from "./IA";
 import type { Pista } from "./Pista";
 
 export type FaseCarrera = "cuenta" | "corriendo" | "terminada";
+/** Duración de la caída/derrape sin control de la moto (s) y de la invulnerabilidad posterior (s). */
+export const DURACION_CAIDA_MOTO = 1.5;
+export const DURACION_INVULNERABILIDAD_MOTO = 1.5;
 
 export interface Rival {
   nombre: string;
@@ -43,7 +49,7 @@ export type EventoCarrera =
   | { tipo: "vuelta"; numero: number; tiempoMs: number; esMejor: boolean; esRecord: boolean }
   | { tipo: "ultimaVuelta" }
   | { tipo: "meta"; resultado: ResultadoCarrera }
-  | { tipo: "choque"; fuerza: number };
+  | { tipo: "choque"; fuerza: number; x: number; z: number; caidaMoto?: boolean };
 
 export interface OpcionesCarrera {
   pista: Pista;
@@ -66,6 +72,8 @@ export class Carrera {
   tiempoCuenta = 3;
   fueraPista = false;
   mejorVueltaMs: number | null = null;
+  /** Intensidad de lluvia 0..1; la escena la sincroniza con el clima para mojar el asfalto. */
+  lluvia = 0;
 
   private anuncioCuenta = 0;
   private tiempoTotal = 0;
@@ -183,18 +191,47 @@ export class Carrera {
     this.enfriamientoChoque = Math.max(0, this.enfriamientoChoque - dt);
 
     const e = this.estadoJugador;
+    e.caida = Math.max(0, e.caida - dt);
+    e.invulnerable = Math.max(0, e.invulnerable - dt);
+    const cayendo = e.caida > 0;
     const mitad = this.pista.ancho / 2;
-    const superficie = this.fueraPista ? SUPERFICIE_HIERBA : SUPERFICIE_ASFALTO;
-    pasoFisica(e, entrada, this.categoria, dt, superficie);
+    // Superficie: césped fuera de pista; si llueve el asfalto se mezcla con el mojado.
+    const superficie = this.fueraPista
+      ? SUPERFICIE_HIERBA
+      : mezclarSuperficie(SUPERFICIE_ASFALTO, SUPERFICIE_MOJADA, this.lluvia);
+    // Durante la caída de la moto no hay control: solo inercia y frenado progresivo.
+    pasoFisica(e, cayendo ? entradaNeutra() : entrada, this.categoria, dt, superficie);
+    if (cayendo) {
+      const frenado = Math.exp(-1.15 * dt);
+      e.vx *= frenado;
+      e.vz *= frenado;
+      e.velocidad = e.vx * Math.sin(e.yaw) + e.vz * Math.cos(e.yaw);
+      e.derrape = Math.max(e.derrape, limitar(Math.abs(e.velocidad) / 22, 0.3, 0.95));
+      e.usandoNitro = false;
+    }
 
     // Ubicación en pista, límite lateral blando y estado de superficie.
     let ub = this.pista.masCercano(e.x, e.z, this.indiceCercano);
     this.indiceCercano = ub.indice;
     const limite = mitad + this.pista.config.margenLateral;
+    const fueraMuro = Math.abs(ub.lateral) > limite;
+    const signoMuro = Math.sign(ub.lateral);
+    const velLatMuro = e.vx * ub.punto.rx + e.vz * ub.punto.rz;
+    const impactoMuro = fueraMuro && velLatMuro * signoMuro > 0 ? Math.abs(velLatMuro) : 0;
     if (contenerEnPista(e, ub.lateral, ub.punto.rx, ub.punto.rz, limite)) {
       ub = this.pista.masCercano(e.x, e.z, this.indiceCercano);
       // El muro blando pudo anular parte de la velocidad: reflejarlo en el HUD y el sonido.
       e.velocidad = e.vx * Math.sin(e.yaw) + e.vz * Math.cos(e.yaw);
+      // Golpe contra el muro: pérdida de velocidad, chispas, sacudida y posible caída en moto.
+      if (impactoMuro > 4 && !cayendo && e.invulnerable <= 0 && this.enfriamientoChoque <= 0) {
+        const fuerza = limitar(impactoMuro / 32, 0.12, 1);
+        const perdida = 1 - 0.16 * fuerza;
+        e.vx *= perdida;
+        e.vz *= perdida;
+        e.velocidad = e.vx * Math.sin(e.yaw) + e.vz * Math.cos(e.yaw);
+        this.enfriamientoChoque = 0.4;
+        this.registrarChoque(e, fuerza, eventos, fuerza >= 0.3);
+      }
     }
     this.fueraPista = Math.abs(ub.lateral) > mitad + 0.3;
 
@@ -212,6 +249,8 @@ export class Carrera {
       // Cada rival usa las prestaciones de su propio vehículo (clave en el modo mixto).
       pasoIA(rival.estado, dt, this.pista, rival.categoria, rival.parametros, banda);
       const pos = posicionIA(rival.estado, this.pista);
+      // Invulnerable (tras una caída) o en el suelo: no hay colisión con rivales.
+      if (e.caida > 0 || e.invulnerable > 0) continue;
       const dx = e.x - pos.x;
       const dz = e.z - pos.z;
       const dist = Math.hypot(dx, dz);
@@ -227,11 +266,19 @@ export class Carrera {
         e.vx *= roce;
         e.vz *= roce;
         rival.estado.velocidad *= Math.pow(0.6, dt);
-        e.velocidad = e.vx * Math.sin(e.yaw) + e.vz * Math.cos(e.yaw);
         if (this.enfriamientoChoque <= 0) {
+          // Velocidad de cierre a lo largo de la normal para graduar el golpe.
+          const rvx = Math.sin(pos.yaw) * pos.velocidad;
+          const rvz = Math.cos(pos.yaw) * pos.velocidad;
+          const cierre = limitar(((e.vx - rvx) * nx + (e.vz - rvz) * nz) / 30, 0, 1);
+          const fuerza = limitar(0.2 + 0.7 * cierre, 0.2, 1);
+          // Rebote lateral y pérdida extra de velocidad.
+          e.vx = e.vx * (1 - 0.12 * fuerza) + nx * (1.4 + 3.4 * fuerza);
+          e.vz = e.vz * (1 - 0.12 * fuerza) + nz * (1.4 + 3.4 * fuerza);
           this.enfriamientoChoque = 0.45;
-          eventos.push({ tipo: "choque", fuerza: limitar((distMin - dist) / distMin, 0, 1) });
+          this.registrarChoque(e, fuerza, eventos, fuerza >= 0.55);
         }
+        e.velocidad = e.vx * Math.sin(e.yaw) + e.vz * Math.cos(e.yaw);
       }
     }
 
@@ -257,5 +304,26 @@ export class Carrera {
       }
     }
     return eventos;
+  }
+
+  /**
+   * Registra un choque: emite el evento con el punto de impacto y, si procede en moto,
+   * inicia la caída (~1,5 s sin control) seguida de invulnerabilidad parpadeante.
+   */
+  private registrarChoque(
+    e: EstadoVehiculo,
+    fuerza: number,
+    eventos: EventoCarrera[],
+    permiteCaida: boolean,
+  ): void {
+    let caidaMoto = false;
+    if (permiteCaida && this.categoria.tipo === "moto" && e.caida <= 0 && e.invulnerable <= 0) {
+      caidaMoto = true;
+      e.caida = DURACION_CAIDA_MOTO;
+      e.invulnerable = DURACION_CAIDA_MOTO + DURACION_INVULNERABILIDAD_MOTO;
+      e.yaw += 0.35;
+      e.usandoNitro = false;
+    }
+    eventos.push({ tipo: "choque", fuerza, x: e.x, z: e.z, caidaMoto });
   }
 }

@@ -13,6 +13,9 @@ const TECLAS_DER = ["KeyD", "ArrowRight"];
 const TECLAS_NITRO = ["ShiftLeft", "ShiftRight"];
 const TECLAS_FRENO_MANO = ["Space"];
 const TECLAS_PAUSA = ["KeyP", "Escape"];
+const TECLAS_CAMARA = ["KeyC"];
+const TECLAS_NOCHE = ["KeyN"];
+const TECLAS_LLUVIA = ["KeyR"];
 
 /** Detecta si el dispositivo principal es táctil (puntero grueso, o táctil sin ratón). */
 export function esDispositivoTactil(): boolean {
@@ -37,12 +40,19 @@ export class Entrada {
     frenoMano: false,
   };
   private pausaPendiente = false;
+  private camaraPendiente = false;
+  private nochePendiente = false;
+  private lluviaPendiente = false;
 
   private readonly alPulsar = (ev: KeyboardEvent): void => {
     this.teclas.add(ev.code);
+    if (ev.repeat) return;
     if (TECLAS_PAUSA.includes(ev.code)) this.pausaPendiente = true;
     // Evitar que flechas y espacio desplacen la página.
     if (ev.code.startsWith("Arrow") || ev.code === "Space") ev.preventDefault();
+    if (TECLAS_CAMARA.includes(ev.code)) this.camaraPendiente = true;
+    if (TECLAS_NOCHE.includes(ev.code)) this.nochePendiente = true;
+    if (TECLAS_LLUVIA.includes(ev.code)) this.lluviaPendiente = true;
   };
 
   private readonly alSoltar = (ev: KeyboardEvent): void => {
@@ -102,8 +112,42 @@ export class Entrada {
     return pendiente;
   }
 
+  /** Devuelve true una sola vez por cada pulsación de C (cambia de cámara). */
+  consumirCamara(): boolean {
+    const pendiente = this.camaraPendiente;
+    this.camaraPendiente = false;
+    return pendiente;
+  }
+
+  /** Devuelve true una sola vez por cada pulsación de N (día/noche). */
+  consumirNoche(): boolean {
+    const pendiente = this.nochePendiente;
+    this.nochePendiente = false;
+    return pendiente;
+  }
+
+  /** Devuelve true una sola vez por cada pulsación de R (lluvia/seco). */
+  consumirLluvia(): boolean {
+    const pendiente = this.lluviaPendiente;
+    this.lluviaPendiente = false;
+    return pendiente;
+  }
+
   /** Fuerza una solicitud de pausa (botón de pausa del HUD). */
   pedirPausa(): void {
     this.pausaPendiente = true;
+  }
+
+  /** Solicitudes desde botones táctiles (se consumen en el bucle de carrera). */
+  pedirCamara(): void {
+    this.camaraPendiente = true;
+  }
+
+  pedirNoche(): void {
+    this.nochePendiente = true;
+  }
+
+  pedirLluvia(): void {
+    this.lluviaPendiente = true;
   }
 }

@@ -12,16 +12,29 @@ import { PruebaDerrape } from "../src/systems/Derrape";
 import es from "../src/i18n/es.json";
 
 describe("Catálogo", () => {
-  it("incluye los seis vehículos del juego", () => {
-    const ids = CATEGORIAS.map((c) => c.id).sort();
-    expect(ids).toEqual(["f1", "lamborghini", "mercedes", "motogp", "mustang", "nascar"]);
+  it("incluye los doce vehículos del juego en el orden del menú", () => {
+    const ids = CATEGORIAS.map((c) => c.id);
+    expect(ids).toEqual([
+      "lamborghini",
+      "mustang",
+      "mercedes",
+      "skyline",
+      "supra",
+      "porsche",
+      "bmw",
+      "rx7",
+      "viper",
+      "f1",
+      "nascar",
+      "motogp",
+    ]);
   });
 
   it("cada vehículo trae marca, modelo, año y tipo válidos", () => {
     for (const c of CATEGORIAS) {
       expect(c.marca.length).toBeGreaterThan(0);
       expect(c.modelo.length).toBeGreaterThan(0);
-      expect(c.anio).toBeGreaterThanOrEqual(2020);
+      expect(c.anio).toBeGreaterThanOrEqual(1990);
       expect(["auto", "moto"]).toContain(c.tipo);
     }
     expect(obtenerCategoria("motogp").tipo).toBe("moto");
@@ -69,7 +82,23 @@ describe("Catálogo", () => {
       const tipos = new Set([...parrilla, propia].map((c) => c.tipo));
       expect(tipos.has("moto")).toBe(true);
       expect(tipos.has("auto")).toBe(true);
+      if (propia.tipo === "auto") {
+        // Con auto propio, los rivales mezclan autos y motos y la moto abre en 2.ª posición.
+        expect(parrilla.some((c) => c.tipo === "auto")).toBe(true);
+        expect(parrilla.some((c) => c.tipo === "moto")).toBe(true);
+        expect(parrilla[1].tipo).toBe("moto");
+      } else {
+        // Con moto propia, los rivales disponibles son todos autos.
+        expect(parrilla.every((c) => c.tipo === "auto")).toBe(true);
+      }
     }
+    // Es dinámica: cicla sin repetir la propia y sin duplicados mientras haya disponibles.
+    const larga = categoriasParrillaMixta(obtenerCategoria("skyline"), 20);
+    expect(larga).toHaveLength(20);
+    expect(larga.some((c) => c.id === "skyline")).toBe(false);
+    const primeros = larga.slice(0, CATEGORIAS.length - 1).map((c) => c.id);
+    expect(new Set(primeros).size).toBe(CATEGORIAS.length - 1);
+    expect(categoriasParrillaMixta(obtenerCategoria("f1"), 0)).toEqual([]);
   });
 
   it("la configuración de pista y rivales es coherente", () => {

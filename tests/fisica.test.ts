@@ -5,9 +5,11 @@ import {
   crearEstadoVehiculo,
   DURACION_NITRO,
   entradaNeutra,
+  mezclarSuperficie,
   pasoFisica,
   SUPERFICIE_ASFALTO,
   SUPERFICIE_HIERBA,
+  SUPERFICIE_MOJADA,
 } from "../src/systems/FisicaAuto";
 import type {
   EntradaConduccion,
@@ -137,6 +139,47 @@ describe("FisicaAuto", () => {
     simular(e, 2, { acelerar: 0.5, girar: 1, frenoMano: true });
     expect(e.derrape).toBeGreaterThan(0.3);
     expect(e.nitro).toBeGreaterThan(0.2);
+  });
+
+  it("en mojado frena más largo, acelera menos y desliza más el eje lateral", () => {
+    // Aceleración: la tracción menor da menos velocidad en el mismo tiempo.
+    const seco = crearEstadoVehiculo(0, 0, 0);
+    const mojado = crearEstadoVehiculo(0, 0, 0);
+    simular(seco, 3, { acelerar: 1 });
+    simular(mojado, 3, { acelerar: 1 }, SUPERFICIE_MOJADA);
+    expect(mojado.velocidad).toBeLessThan(seco.velocidad);
+
+    // Frenada: en mojado se recorre más velocidad (frena más largo).
+    const secoFreno = crearEstadoVehiculo(0, 0, 0);
+    const mojadoFreno = crearEstadoVehiculo(0, 0, 0);
+    simular(secoFreno, 3, { acelerar: 1 });
+    simular(mojadoFreno, 3, { acelerar: 1 }, SUPERFICIE_MOJADA);
+    const velInicialMojado = mojadoFreno.velocidad;
+    simular(secoFreno, 1, { frenar: 1 });
+    simular(mojadoFreno, 1, { frenar: 1 }, SUPERFICIE_MOJADA);
+    const perdidaSeco = seco.velocidad - secoFreno.velocidad;
+    const perdidaMojado = velInicialMojado - mojadoFreno.velocidad;
+    expect(perdidaMojado).toBeLessThan(perdidaSeco);
+
+    // Curva: con menos agarre lateral el derrape (deslizamiento) es mayor.
+    const curvaSeco = crearEstadoVehiculo(0, 0, 0);
+    const curvaMojado = crearEstadoVehiculo(0, 0, 0);
+    simular(curvaSeco, 3, { acelerar: 1 });
+    simular(curvaMojado, 3, { acelerar: 1 }, SUPERFICIE_MOJADA);
+    simular(curvaSeco, 1, { acelerar: 0.4, girar: 1 });
+    simular(curvaMojado, 1, { acelerar: 0.4, girar: 1 }, SUPERFICIE_MOJADA);
+    expect(curvaMojado.derrape).toBeGreaterThan(curvaSeco.derrape);
+
+    // Mezcla por intensidad de lluvia: 0 = seco, 1 = mojado, 0.5 = intermedio.
+    const mitad = mezclarSuperficie(SUPERFICIE_ASFALTO, SUPERFICIE_MOJADA, 0.5);
+    expect(mitad.agarre).toBeLessThan(SUPERFICIE_ASFALTO.agarre);
+    expect(mitad.agarre).toBeGreaterThan(SUPERFICIE_MOJADA.agarre);
+    expect(mezclarSuperficie(SUPERFICIE_ASFALTO, SUPERFICIE_MOJADA, 0)).toEqual({
+      agarre: 1,
+      limiteVelocidad: 1,
+      frenada: 1,
+      traccion: 1,
+    });
   });
 
   it("contenerEnPista empuja hacia dentro y anula la velocidad saliente", () => {

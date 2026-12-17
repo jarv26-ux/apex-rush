@@ -3,6 +3,37 @@
 Todos los cambios relevantes de APEX RUSH se documentan en este archivo.
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y versionado `MAYOR.MENOR.PARCHE`.
 
+## [0.2.0] - 2026-12-17
+
+Actualización visual y de conducción en seis fases sobre el mismo juego, la misma pista y los mismos modos.
+
+### Añadido
+- **Catálogo de 12 vehículos:** 9 autos de calle (Lamborghini Huracán STO, Mustang Dark Horse, Mercedes-AMG GT 63, Skyline GT-R R34, Supra MK4, Porsche 911 GT3 RS, BMW M3 GTR E46, RX-7 FD y Viper GTS), F1, NASCAR Cup y MotoGP; los seis deportivos nuevos usan la carrocería procedural (base hipercar) con librea y colores propios.
+- **Parrilla mixta dinámica:** en modo mixto alterna autos y motos sin repetir el vehículo del jugador y cicla si faltan rivales.
+- **Fase 1 — Acabado visual de vehículos:** faros emisivos, luz de freno variable al frenar/desacelerar, encendido de luces con noche o lluvia, y MotoGP con carenado lateral, frontal, colín, cúpula y franjas cian; branquias, difusor y alerón con aletas en los modelos procedurales.
+- **Fase 2 — Entorno urbano sin tocar el trazado:** skyline en dos capas con torres y balizas, farolas laterales, vallas rojas y blancas, postes, manchas de luz de farola en el asfalto y textura de asfalto con parches, juntas, grietas y huellas.
+- **Fase 3 — Ciclo día/noche y lluvia:** `ClimaEntorno` con transiciones suaves, ciclo automático cada 60 s y teclas/botones N (noche) y R (lluvia); cielo nocturno, ventanas encendidas, farolas, balizas parpadeantes, niebla, asfalto mojado brillante y partículas de lluvia inclinadas por la velocidad.
+- **Fase 4 — Física en mojado y choques:** superficie mojada interpolada por intensidad de lluvia (agarre 0,74; punta 0,98; frenada ×0,66; tracción ×0,86); choque contra muro con rebote, pérdida de velocidad `16 %·fuerza`, chispas, sacudida y evento `choque` ampliado; choque con rival con rebote lateral y pérdida extra; caída de moto de 1,5 s con vuelco, frenada, humo y chispas e invulnerabilidad posterior de 1,5 s con parpadeo.
+- **Fase 5 — Cámara de cabina 1.ª persona:** alternador con C o botón CÁM; cabina procedural para auto (salpicadero, volante que gira, columna, pantalla, rejillas, panel digital) y moto (cúpula trapezoidal con brillos, carenado frontal, manillar, panel); gotas en el cristal que escurren con la velocidad; panel digital con velocidad, RPM y nitro en cian o ámbar; roll de la vista en moto al tumbar y caer.
+- **Fase 6 — VFX de lluvia y choques:** rocío/estela de agua tras las ruedas, chispas de impacto y de caída, texturas procedurales nuevas (cristal, gotas, chispa, rocío, luz de suelo, cielo nocturno, lluvia, valla) y sonidos de clima según el audio existente.
+- Botones táctiles CÁM, NOCHE y LLUVIA, etiqueta táctil **ACELERAR** con ancho dinámico y textos nuevos en `src/i18n/es.json`.
+
+### Cambiado
+- `VehiculoVisual` oculta el modelo propio al entrar en cabina (`establecerOculto`) y lo restaura al volver a persecución; roll de la moto en caída reducido a 0,78 rad.
+- `FisicaAuto`/`Carrera` aceptan estado mojado y choques con enfriamiento; la IA y el resto de mecánicas no cambian.
+- `RaceScene` sincroniza clima, física, luces de vehículos, cabina y efectos; la pausa congela también el clima.
+- `Entrada` añade C/N/R consumibles una vez por pulsación; `docs/01, 05, 07, 08, 09, 11, 12` actualizados.
+- Versión del proyecto a `0.2.0`; bundle principal ~8,34 MB (aviso de chunk > 2000 kB esperado).
+
+### Corregido
+- Panel digital de cabina con nombre de textura único y contexto 2D tipado (`contextoTexto`), redibujado solo si cambian velocidad o nitro.
+- Maquetación de cabina de auto y moto sin solapes, sin hueco gris y sin cristales opacos (BUG-008 a BUG-011).
+- Charco de luz de farola visible de noche y reforzado con lluvia; faros y luz de freno diferenciados por clima y frenada.
+
+### Pruebas
+- `npx vitest run`: 9 archivos, 60 pruebas en verde (catálogo de 12, parrilla mixta, física en mojado, choques, caída, etc.).
+- QA dev con Chrome headless + GPU Intel UHD 630: 0 errores de consola, 20 capturas (auto/moto, día/noche/lluvia, cabina, choque y caída), 111–121 FPS headless.
+
 ## [0.1.1] - 2026-12-16
 
 Republicación en el mismo enlace con audio procedural realista.

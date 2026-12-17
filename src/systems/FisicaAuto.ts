@@ -32,20 +32,53 @@ export interface EstadoVehiculo {
   nitro: number; // 0..1
   derrape: number; // 0..1, velocidad lateral normalizada (para VFX y carga de nitro)
   usandoNitro: boolean;
+  caida: number; // segundos restantes de caída/derrape sin control (moto)
+  invulnerable: number; // segundos restantes de invulnerabilidad (parpadeo)
 }
 
 export interface Superficie {
   agarre: number; // 1 asfalto
   limiteVelocidad: number; // 1 asfalto
+  frenada?: number; // multiplicador de eficacia de frenos (1 = seco)
+  traccion?: number; // multiplicador de aceleración (1 = seco)
 }
 
 export const SUPERFICIE_ASFALTO: Superficie = { agarre: 1, limiteVelocidad: 1 };
 export const SUPERFICIE_HIERBA: Superficie = { agarre: 0.55, limiteVelocidad: 0.62 };
+/** Asfalto mojado: menos agarre lateral, más inercia en curva y frenada más larga. */
+export const SUPERFICIE_MOJADA: Superficie = { agarre: 0.74, limiteVelocidad: 0.98, frenada: 0.66, traccion: 0.86 };
 export const DURACION_NITRO = 3.2; // segundos para vaciar el depósito completo
+
+/** Interpola dos superficies (p. ej. asfalto seco → mojado según la lluvia 0..1). */
+export function mezclarSuperficie(a: Superficie, b: Superficie, t: number): Superficie {
+  const s = limitar(t, 0, 1);
+  const frenadaA = a.frenada ?? 1;
+  const frenadaB = b.frenada ?? 1;
+  const traccionA = a.traccion ?? 1;
+  const traccionB = b.traccion ?? 1;
+  return {
+    agarre: a.agarre + (b.agarre - a.agarre) * s,
+    limiteVelocidad: a.limiteVelocidad + (b.limiteVelocidad - a.limiteVelocidad) * s,
+    frenada: frenadaA + (frenadaB - frenadaA) * s,
+    traccion: traccionA + (traccionB - traccionA) * s,
+  };
+}
 
 /** Crea el estado inicial de un vehículo detenido. */
 export function crearEstadoVehiculo(x: number, z: number, yaw: number): EstadoVehiculo {
-  return { x, z, yaw, vx: 0, vz: 0, velocidad: 0, nitro: 0.5, derrape: 0, usandoNitro: false };
+  return {
+    x,
+    z,
+    yaw,
+    vx: 0,
+    vz: 0,
+    velocidad: 0,
+    nitro: 0.5,
+    derrape: 0,
+    usandoNitro: false,
+    caida: 0,
+    invulnerable: 0,
+  };
 }
 
 /** Entrada vacía (vehículo rodando sin control). */
@@ -90,23 +123,25 @@ export function pasoFisica(
   }
   e.usandoNitro = quiereNitro;
   const maxV = maxBase * (quiereNitro ? stats.nitroMultiplicador : 1);
+  const eficaciaFreno = superficie.frenada ?? 1;
+  const eficaciaTraccion = superficie.traccion ?? 1;
 
   // Motor: la fuerza cae a medida que se acerca a la velocidad máxima.
   if (acelerar > 0) {
     if (vF < -0.5) {
-      vF = Math.min(0, vF + stats.frenada * acelerar * dt);
+      vF = Math.min(0, vF + stats.frenada * eficaciaFreno * acelerar * dt);
     } else {
       const margen = Math.max(0, 1 - vF / maxV);
-      vF += stats.aceleracion * (quiereNitro ? 1.65 : 1) * acelerar * margen * dt;
+      vF += stats.aceleracion * (quiereNitro ? 1.65 : 1) * eficaciaTraccion * acelerar * margen * dt;
     }
   }
 
   // Frenos y marcha atrás.
   if (frenar > 0) {
     if (vF > 0.6) {
-      vF = Math.max(0, vF - stats.frenada * frenar * dt);
+      vF = Math.max(0, vF - stats.frenada * eficaciaFreno * frenar * dt);
     } else {
-      vF = Math.max(-maxBase * 0.25, vF - stats.aceleracion * 0.55 * frenar * dt);
+      vF = Math.max(-maxBase * 0.25, vF - stats.aceleracion * 0.55 * eficaciaTraccion * frenar * dt);
     }
   }
 

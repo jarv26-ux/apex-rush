@@ -6,6 +6,7 @@ import { Scene } from "@babylonjs/core";
 import type { DefaultRenderingPipeline } from "@babylonjs/core";
 import { AdvancedDynamicTexture } from "@babylonjs/gui";
 import { esDispositivoTactil } from "../core/Entrada";
+import type { Entrada } from "../core/Entrada";
 import { diferenciaAngular, formatearPuntos, formatearTiempo, limitar } from "../core/Formato";
 import type { ServiciosJuego } from "../core/Servicios";
 import { aplicarCalidad, calidadPorDefecto } from "../graphics/Calidad";
@@ -14,7 +15,10 @@ import type { EntornoCarrera } from "../graphics/Entorno";
 import { cargarModeloVehiculoGLB } from "../graphics/ModelosGLB";
 import { crearMallasPista } from "../graphics/PistaMalla";
 import { t } from "../i18n";
-import { CamaraPersecucion } from "../systems/Camara";
+import {
+  CamaraPersecucion,
+  CamaraPrimeraPersona,
+} from "../systems/Camara";
 import { Carrera } from "../systems/Carrera";
 import type { EventoCarrera, ResultadoCarrera, Rival } from "../systems/Carrera";
 import {
@@ -32,10 +36,11 @@ import type { EntradaConduccion } from "../systems/FisicaAuto";
 import { posicionIA } from "../systems/IA";
 import { Pista } from "../systems/Pista";
 import { VehiculoVisual } from "../systems/Vehiculo";
-import { ACENTO, EXITO, TEXTO } from "../ui/EstilosUI";
+import { ACENTO, EXITO, TEXTO, TEXTO_SUAVE } from "../ui/EstilosUI";
 import { ControlesTactiles } from "../ui/ControlesTactiles";
 import { Hud } from "../ui/Hud";
 import type { DatosHud } from "../ui/Hud";
+import { CabinaPrimeraPersona } from "../vfx/CabinaPrimeraPersona";
 import { Efectos } from "../vfx/Efectos";
 
 export class RaceScene {
@@ -46,9 +51,11 @@ export class RaceScene {
   private readonly carrera: Carrera;
   private readonly pruebaDerrape: PruebaDerrape | null;
   private readonly camara: CamaraPersecucion;
+  private readonly camaraPrimeraPersona: CamaraPrimeraPersona;
   private readonly entorno: EntornoCarrera;
   private readonly jugador: VehiculoVisual;
   private readonly rivales: Array<{ rival: Rival; visual: VehiculoVisual }> = [];
+  private readonly cabina: CabinaPrimeraPersona;
   private readonly efectos: Efectos;
   private readonly adt: AdvancedDynamicTexture;
   private readonly hud: Hud;
@@ -61,6 +68,8 @@ export class RaceScene {
   private desechada = false;
   private nitroAnterior = false;
   private fueraAnterior = false;
+  private usarPrimeraPersona = false;
+  private lucesAltas: boolean | null = null;
 
   constructor(private readonly servicios: ServiciosJuego, categoriaId: string, modoId = "carrera") {
     this.categoria = obtenerCategoria(categoriaId);
@@ -76,8 +85,13 @@ export class RaceScene {
     for (const malla of crearMallasPista(this.pista, scene)) malla.receiveShadows = true;
 
     this.camara = new CamaraPersecucion(scene, "camaraCarrera");
+    this.camaraPrimeraPersona = new CamaraPrimeraPersona(scene, "camaraCabina");
+    this.camaraPrimeraPersona.setMoto(this.categoria.tipo === "moto");
+    this.cabina = new CabinaPrimeraPersona(scene, this.categoria.tipo === "moto");
+    scene.activeCamera = this.camara.camara;
     const calidad = servicios.guardado.calidad ?? calidadPorDefecto(servicios.esMovil);
-    this.pipeline = aplicarCalidad(scene, this.camara.camara, calidad);
+    // El pipeline se engancha a ambas cámaras para conservar el aspecto en persecución y cabina.
+    this.pipeline = aplicarCalidad(scene, [this.camara.camara, this.camaraPrimeraPersona.camara], calidad);
 
     // Lógica de la partida (pura, sin Babylon): carrera, mixto o prueba de derrape.
     const rivales = esDerrape ? 0 : Math.min(this.modo.rivales, RIVALES.nombres.length);
@@ -201,6 +215,7 @@ export class RaceScene {
       if (this.pausada) this.reanudar();
       else if (!this.terminada) this.pausar();
     }
+    this.procesarAjustesRapidos(entrada);
     if (this.pausada) return;
 
     if (this.terminada) {
@@ -208,6 +223,8 @@ export class RaceScene {
       return;
     }
 
+    // Clima antes de la física: la lluvia actual moja el asfalto de este mismo paso.
+    this.actualizarClima(dt);
     const jugador = this.carrera.estadoJugador;
     const lectura = entrada.leer();
     const enCuenta = this.carrera.fase === "cuenta";
@@ -246,13 +263,54 @@ export class RaceScene {
     );
     if (jugador.usandoNitro && !this.nitroAnterior) {
       this.servicios.audio.sfx("nitro");
-      this.camara.sacudir(0.35);
+      this.sacudirCamara(0.35);
     }
     this.nitroAnterior = jugador.usandoNitro;
     if (this.carrera.fueraPista && !this.fueraAnterior && this.carrera.fase === "corriendo") {
-      this.camara.sacudir(0.32);
+      this.sacudirCamara(0.32);
     }
     this.fueraAnterior = this.carrera.fueraPista;
+  }
+
+  /** Alterna cámara (C), día/noche (N) y lluvia (R); disponible también en pausa. */
+  private procesarAjustesRapidos(entrada: Entrada): void {
+    const aviso = (texto: string): void => {
+      if (!this.pausada && !this.terminada) this.hud.mostrarMensaje(texto, TEXTO_SUAVE, 1.2);
+    };
+    if (entrada.consumirCamara()) {
+      this.usarPrimeraPersona = !this.usarPrimeraPersona;
+      this.scene.activeCamera = this.usarPrimeraPersona
+        ? this.camaraPrimeraPersona.camara
+        : this.camara.camara;
+      this.cabina.establecerVisible(this.usarPrimeraPersona);
+      // En cabina no se dibuja el modelo propio: taparía el salpicadero y la vista.
+      this.jugador.establecerOculto(this.usarPrimeraPersona);
+      if (this.usarPrimeraPersona) this.camaraPrimeraPersona.reiniciar();
+      else this.camara.reiniciar();
+      aviso(t(this.usarPrimeraPersona ? "hud.camaraCabina" : "hud.camaraPersecucion"));
+    }
+    if (entrada.consumirNoche()) {
+      this.entorno.clima.alternarNoche();
+      aviso(t(this.entorno.clima.esNoche ? "hud.noche" : "hud.dia"));
+    }
+    if (entrada.consumirLluvia()) {
+      this.entorno.clima.alternarLluvia();
+      aviso(t(this.entorno.clima.llueve ? "hud.lluvia" : "hud.seco"));
+    }
+  }
+
+  /** Avanza el clima, sincroniza la lluvia con la física y enciende faros de noche o con lluvia. */
+  private actualizarClima(dt: number): void {
+    const j = this.carrera.estadoJugador;
+    const clima = this.entorno.clima;
+    clima.actualizar(dt, { x: j.x, z: j.z, yaw: j.yaw, velocidad: j.velocidad });
+    this.carrera.lluvia = clima.lluvia;
+    const lucesAltas = clima.esNoche || clima.llueve;
+    if (lucesAltas !== this.lucesAltas) {
+      this.lucesAltas = lucesAltas;
+      this.jugador.setNoche(lucesAltas);
+      for (const { visual } of this.rivales) visual.setNoche(lucesAltas);
+    }
   }
 
   /** Traduce los eventos de la lógica de carrera en sonido, HUD y guardado. */
@@ -263,7 +321,7 @@ export class RaceScene {
         const esYa = evento.valor === "ya";
         this.hud.mostrarCuenta(esYa ? t("hud.cuenta.ya") : t(`hud.cuenta.${evento.valor}`), esYa ? 1.1 : 0.95);
         audio.sfx(esYa ? "salida" : "cuenta");
-        if (esYa) this.camara.sacudir(0.18);
+        if (esYa) this.sacudirCamara(0.18);
         break;
       }
       case "vuelta": {
@@ -282,7 +340,12 @@ export class RaceScene {
         break;
       case "choque":
         audio.sfx("choque");
-        this.camara.sacudir(0.22 + evento.fuerza * 0.35);
+        this.efectos.chispasEn(evento.x, evento.z, evento.fuerza);
+        this.sacudirCamara(0.22 + evento.fuerza * 0.35);
+        if (evento.caidaMoto) {
+          this.hud.mostrarMensaje(t("hud.caida"), "#ff5a4a", 1.6);
+          this.sacudirCamara(0.2);
+        }
         break;
       case "meta":
         this.alTerminar(evento.resultado);
@@ -304,9 +367,8 @@ export class RaceScene {
     });
     this.servicios.audio.detenerMotor();
     this.servicios.audio.sfx("meta");
-    const jugador = this.carrera.estadoJugador;
-    this.efectos.actualizarDerrape(jugador.x, jugador.z, jugador.yaw, 0);
-    this.camara.sacudir(0.25);
+    this.efectos.detenerEmisores();
+    this.sacudirCamara(0.25);
   }
 
   /** Avanza la prueba de derrape y traduce sus eventos a mensajes y récord. */
@@ -350,21 +412,24 @@ export class RaceScene {
     });
     this.servicios.audio.detenerMotor();
     this.servicios.audio.sfx(evento.esRecord ? "vuelta" : "meta");
-    const jugador = this.carrera.estadoJugador;
-    this.efectos.actualizarDerrape(jugador.x, jugador.z, jugador.yaw, 0);
-    this.camara.sacudir(0.25);
+    this.efectos.detenerEmisores();
+    this.sacudirCamara(0.25);
   }
 
   /** Lleva el estado lógico a los modelos 3D, el humo, las sombras y la cámara. */
   private sincronizarVisuales(dt: number, lectura: EntradaConduccion): void {
     const jugador = this.carrera.estadoJugador;
     const esMoto = this.categoria.tipo === "moto";
+    const cayendo = jugador.caida > 0;
     this.jugador.colocar(jugador.x, jugador.z, jugador.yaw);
     this.jugador.animar(dt, {
       velocidad: jugador.velocidad,
-      giro: lectura.girar,
+      giro: cayendo ? 0 : lectura.girar,
       nitro: jugador.usandoNitro,
       derrape: jugador.derrape,
+      frenando: !cayendo && (lectura.frenar > 0 || lectura.frenoMano),
+      caida: jugador.caida,
+      invulnerable: jugador.invulnerable > 0,
     });
 
     this.rivales.forEach(({ rival, visual }, i) => {
@@ -379,18 +444,38 @@ export class RaceScene {
 
     // Humo en las ruedas traseras al derrapar o con el freno de mano.
     const velocidad = Math.abs(jugador.velocidad);
-    const intensidad = velocidad > 3 ? Math.max(jugador.derrape, lectura.frenoMano ? 0.85 : 0) : 0;
+    const intensidad = velocidad > 3 ? Math.max(jugador.derrape, lectura.frenoMano && !cayendo ? 0.85 : 0) : 0;
     this.efectos.actualizarDerrape(jugador.x, jugador.z, jugador.yaw, intensidad, esMoto ? 0.5 : 0.78, esMoto ? 0.9 : 1.45);
+    // Rocío/estela de agua en lluvia y chispas mientras la moto derrapa caída.
+    this.efectos.actualizarRocio(
+      jugador.x,
+      jugador.z,
+      jugador.yaw,
+      jugador.velocidad,
+      this.entorno.clima.lluvia,
+      esMoto ? 0.45 : 0.78,
+      esMoto ? 0.85 : 1.45,
+    );
+    this.efectos.actualizarCaida(jugador.x, jugador.z, esMoto && cayendo && velocidad > 1.5);
     // Chirrido de neumáticos: intensidad del derrape y velocidad relativa a la máxima.
     this.servicios.audio.actualizarDerrape(intensidad, limitar(velocidad / this.categoria.velocidadMax, 0, 1));
 
     this.entorno.centrarSombras(jugador.x, jugador.z);
-    this.camara.actualizar(
-      dt,
-      { x: jugador.x, y: 0.7, z: jugador.z, yaw: jugador.yaw },
-      Math.abs(jugador.velocidad) / this.categoria.velocidadMax,
-      jugador.usandoNitro,
-    );
+    const foco = { x: jugador.x, y: 0.7, z: jugador.z, yaw: jugador.yaw };
+    const velocidad01 = Math.abs(jugador.velocidad) / this.categoria.velocidadMax;
+    if (this.usarPrimeraPersona) {
+      this.camaraPrimeraPersona.actualizar(dt, foco, velocidad01, jugador.usandoNitro, lectura.girar, esMoto, cayendo);
+      this.cabina.actualizar(dt, this.camaraPrimeraPersona.camara, {
+        giro: cayendo ? 0 : lectura.girar,
+        velocidad: jugador.velocidad,
+        velocidadMax: this.categoria.velocidadMax,
+        nitro: jugador.usandoNitro,
+        lluvia: this.entorno.clima.lluvia,
+        cayendo: esMoto && cayendo,
+      });
+    } else {
+      this.camara.actualizar(dt, foco, velocidad01, jugador.usandoNitro);
+    }
   }
 
   private datosHud(permitirAvisoPista: boolean): DatosHud {
@@ -419,14 +504,19 @@ export class RaceScene {
     this.hud.actualizar(this.datosHud(this.carrera.fase === "corriendo"), dt);
   }
 
+  /** Sacude la cámara activa (persecución o cabina). */
+  private sacudirCamara(fuerza: number): void {
+    if (this.usarPrimeraPersona) this.camaraPrimeraPersona.sacudir(fuerza);
+    else this.camara.sacudir(fuerza);
+  }
+
   private pausar(): void {
     if (this.pausada || this.terminada) return;
     this.pausada = true;
     this.hud.mostrarPausa(true);
     this.servicios.audio.detenerMotor();
     this.servicios.entrada.limpiarTactil();
-    const j = this.carrera.estadoJugador;
-    this.efectos.actualizarDerrape(j.x, j.z, j.yaw, 0);
+    this.efectos.detenerEmisores();
   }
 
   private reanudar(): void {
@@ -450,8 +540,12 @@ export class RaceScene {
     this.controles?.dispose();
     this.servicios.audio.detenerMotor();
     this.efectos.dispose();
+    this.cabina.dispose();
     this.hud.dispose();
+    this.entorno.clima.dispose();
     this.pipeline?.dispose();
+    this.camara.dispose();
+    this.camaraPrimeraPersona.dispose();
     this.scene.dispose();
   }
 }

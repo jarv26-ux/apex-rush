@@ -6,7 +6,7 @@
 ## 1. Casos de prueba
 | ID | Caso | Precondición | Pasos | Esperado | Estado |
 |---|---|---|---|---|---|
-| TC-01 | Catálogo de vehículos y modos | — | Cargar `categorias.json`, `modos.json` e `i18n/es.json` | 6 vehículos con estadísticas positivas, colores válidos y textos; 3 modos válidos | OK (Vitest) |
+| TC-01 | Catálogo de vehículos y modos | — | Cargar `categorias.json`, `modos.json` e `i18n/es.json` | 12 vehículos (9 autos de calle + F1 + NASCAR + MotoGP) con estadísticas positivas, colores válidos y textos; 3 modos válidos | OK (Vitest) |
 | TC-02 | Pista cerrada | — | Generar 180 muestras y recorrer la línea central | Tangentes unitarias, longitud ≈ 1128 m, Rmin ≈ 26,9 m, progreso monótono | OK (Vitest) |
 | TC-03 | Física: aceleración y punta | Coche parado | Acelerar 1 durante N pasos | Alcanza velocidad y no supera `velocidadMax` | OK (Vitest) |
 | TC-04 | Física: freno y marcha atrás | Coche en marcha | Frenar hasta 0 y seguir | Se detiene y luego retrocede | OK (Vitest) |
@@ -30,6 +30,12 @@
 | TC-22 | Modo mixto | Mixto iniciado | Acelerar y observar la parrilla | Alterna autos y MotoGP sin repetir el del jugador; cada rival usa las prestaciones de su vehículo | OK (Vitest + capturas) |
 | TC-23 | Carrocerías GLB y PBR | Menú y carrera | Seleccionar Lamborghini, Mustang y Mercedes | Cargan los GLB con pintura PBR, cristales y reflejos; respaldo procedural si falta el archivo | OK (capturas) |
 | TC-24 | Publicación pública (GitHub Pages) | `https://jarv26-ux.github.io/apex-rush/` (rama `gh-pages`) | 1) Comprobar HTTP/TLS de la raíz, bundle, GLB, manifest e iconos 2) Abrir en Chrome headless 1920×1080 (ANGLE D3D11), clic en CORRER y medir FPS 3) Repetir en móvil emulado 390×844 DPR 2 táctil (tocar CORRER y mantener GAS) 4) Acceso desde proxy externo | Todo 200 (bundle con gzip), 0 errores de consola/red, 0 peticiones a localhost o `/assets/` absolutas, GLB cargados en menú y carrera, controles táctiles visibles y respuesta al toque, FPS ~60 | OK (smoke público 2026-12-16) |
+| TC-25 | Catálogo de 12 vehículos y parrilla mixta dinámica | — | Cargar `categorias.json` (9 autos de calle + F1 + NASCAR + MotoGP) y generar parrilla mixta | 12 vehículos válidos; la parrilla alterna autos y motos sin repetir el del jugador y cicla si faltan rivales | OK (Vitest `catalogo.test.ts`) |
+| TC-26 | Clima día/noche y lluvia | Carrera en marcha | Pulsar N y R (o botones NOCHE/LLUVIA) y esperar transiciones | Interpolación de luces, cielo, niebla, ventanas, farolas, balizas, charcos de luz y asfalto; lluvia con partículas y gotas en cabina; faros encendidos con noche o lluvia; ciclo automático cada 60 s | OK (Vitest + QA dev capturas 20–27, 30–35) |
+| TC-27 | Asfalto mojado en física | Lluvia activa | Girar, frenar y acelerar sobre mojado vs seco | `mezclarSuperficie` interpola por lluvia: agarre 0,74, punta 0,98, frenada ×0,66, tracción ×0,86; sin saltos al cambiar de superficie | OK (Vitest `fisica.test.ts`) |
+| TC-28 | Cabina 1.ª persona (auto y moto) | Carrera en marcha | Pulsar C o botón CÁM; girar, usar nitro, activar lluvia y noche | Modelo propio oculto; salpicadero/volante (auto) o cúpula/carenado/manillar (moto) con panel digital; volante gira; roll de moto; gotas escurren; panel cian/ámbar; sin huecos ni cristales opacos | OK (QA dev capturas 21–24, 31–35) |
+| TC-29 | Choque contra muro y con rival | Coche/moto en carrera | Impactar contra muro con `|vLat| > 4` y contra rival | Rebote, pérdida `16 %·fuerza` (muro) o `12 %·fuerza` extra (rival), chispas, sacudida, evento `choque` con fuerza, x, z y `caidaMoto`; enfriamientos 0,4/0,45 s | OK (Vitest `carrera.test.ts`, `fisica.test.ts`) |
+| TC-30 | Caída de moto, invulnerabilidad y recuperación | MotoGP en carrera | Choque con fuerza ≥ 0,3 (muro) o ≥ 0,55 (rival) | Caída 1,5 s con vuelco, giro, frenada, humo y chispas; después 1,5 s de invulnerabilidad con parpadeo y sin choques; se vuelve a conducir. Un segundo choque si se sigue acelerando contra el muro es esperado | OK (QA dev `informe-fase56-dev.json`, capturas 36–40) |
 
 ## 2. Bugs
 ### BUG-001 — Cielo blanco en lugar de degradado atardecer
@@ -98,6 +104,42 @@
 - Evidencia: Revisión de `Efectos.ts`
 - Estado: **Corregido** — `emitRate = intensidad > 0.5 ? 25 + (intensidad - 0.5) * 140 : 0`.
 
+### BUG-008 — Panel digital de cabina sin texto/actualización
+- Severidad: Media
+- Plataforma: Todas
+- Pasos: 1) Entrar en cabina 2) Acelerar y usar nitro 3) Leer el panel
+- Esperado: Velocidad en km/h, RPM y barra/marco que cambia a ámbar con nitro, refrescado ~12 Hz
+- Obtenido: Textura del panel compartida/colisionando entre cabinas y contexto de dibujo sin tipar de forma común
+- Evidencia: `PanelDigital.ts` + `contextoTexto` en `Texturas.ts`
+- Estado: **Corregido** — `contextoTexto(tex)` centraliza el contexto 2D, `CabinaPrimeraPersona` crea el panel con nombre único por cabina (`texPanelAuto` / `texPanelMoto`) y solo redibuja si cambian km/h o nitro.
+
+### BUG-009 — Maquetación de cabina tapaba salpicadero/volante
+- Severidad: Media
+- Plataforma: Todas
+- Pasos: 1) Entrar en cabina de auto o moto 2) Girar y activar noche/lluvia
+- Esperado: Salpicadero, volante, columna, cúpula y panel visibles sin solapes ni cristales opacos
+- Obtenido: Piezas fuera de encuadre, hueco gris en la moto y cristales originales opacos
+- Evidencia: Capturas de depuración 20–35 (QA fases 1–6)
+- Estado: **Corregido** — posiciones/rotaciones de `CabinaPrimeraPersona.ts` recolocadas (auto: salpicadero `[0,-0.37,0.74]`, volante `[0,-0.232,0.48]`; moto: cúpula `[0,-0.015,0.58]`, carenado frontal `[0,-0.245,0.44]`), cúpula trapezoidal con `crearTexturaCristal`, eliminados hueco y cristales opacos.
+
+### BUG-010 — Charco de luz de farola no visible de noche
+- Severidad: Baja
+- Plataforma: Todas
+- Pasos: 1) Activar noche 2) Mirar el asfalto bajo las farolas
+- Esperado: Manchas de luz cálida aditivas que aparecen con la noche y se refuerzan con lluvia
+- Obtenido: Material aditivo sin textura/alfa correctos
+- Evidencia: Revisión de `EntornoDetalles.ts` + `Clima.ts`
+- Estado: **Corregido** — `crearTexturaLuzSuelo` (RGBA radial cálida) sobre material aditivo; `matLuzSuelo.alpha = limitar(n · (0,85 + 0,1·l), 0, 1)`.
+
+### BUG-011 — Luces de vehículo no distinguían noche/lluvia ni frenada
+- Severidad: Baja
+- Plataforma: Todas
+- Pasos: 1) Conducir de día y de noche 2) Frenar y usar nitro
+- Esperado: Faros encendidos con noche o lluvia; luz de freno más intensa al frenar/desacelerar
+- Obtenido: Emisivos fijos
+- Evidencia: `Vehiculo.ts` (`aplicarLuces`, `luzFreno`)
+- Estado: **Corregido** — `setNoche(lucesAltas)` en jugador y rivales desde `RaceScene`; `luzRoja` suavizada según frenada o aceleración < −1,5.
+
 ## 3. Prueba de humo
 - Arnés escritorio: Chrome headless 1280×720 con CDP, entrada real de teclado/ratón y avance determinista `ctl.actualizar(1/60)`; también ejecutado con DPR 2 (101 OK / 0 fallos).
 - Arnés móvil: 390×844 DPR 2 con UA Android, multitoque real por `Input.dispatchTouchEvent` y rotación a 844×390 (47 OK / 0 fallos).
@@ -125,10 +167,29 @@ Arnés: Chrome headless por CDP con GPU real `ANGLE (Intel, Intel(R) UHD Graphic
 | Capturas | `capturas/verificacion-publica/`: `escritorio-menu.png`, `escritorio-post-clic.png`, `escritorio-01-parrilla-cuenta.png`, `escritorio-02-carrera-en-pista.png`, `escritorio-03-derrape.png`, `escritorio-carrera.png`, `escritorio-derrape.png`, `movil-01-menu.png` … `movil-06-tras-soltar.png`; informes `informe-*.json` |
 | Observaciones no bloqueantes | El build local (`npm run build`) genera el mismo `index-CweTuFkF.js` (8 289,10 kB, gzip 1 826,87 kB), por lo que lo publicado coincide con `main`; bundle grande por Babylon sin tree-shaking (ya en `PENDIENTES.md`); 24 avisos `GL_INVALID_VALUE: glGetProgramiv: Program object expected.` al entrar en carrera (escritorio y móvil, ANGLE al compilar shaders) y 2 avisos `AudioContext was not allowed to start` en móvil headless antes del gesto (política de autoplay); sin errores. Acelerar sin girar saca el coche a la hierba ("¡VUELVE A LA PISTA!"), comportamiento esperado |
 
+### 3.2 Verificación de fases 1–6 (QA dev, 2026-12-17)
+Arnés `qa-fase56-dev.mjs` contra Vite dev `http://localhost:5174/` (Chrome headless + ANGLE/D3D11, GPU Intel UHD 630, `window.juego` disponible por `import.meta.env.DEV`); informe y 20 capturas en `capturas/verificacion-fase56-dev/` (`informe-fase56-dev.json`, PNG 20–27 auto, 30–35 moto, 36–40 choque/caída/recuperación).
+
+| Comprobación | Resultado |
+|---|---|
+| Validación automática | `npx tsc --noEmit` OK · `npm run build` OK (`index-D6uKtgrY.js`, 8 338,71 kB; aviso de chunk > 2000 kB esperado) · `npx vitest run`: 9 archivos, **60 tests** en verde |
+| Consola / excepciones | 0 mensajes de consola, 0 excepciones durante todo el recorrido |
+| Auto persecución día | Captura 20; FPS medio 120,8 (312 cuadros / 2,58 s, p95 16,8 ms) |
+| Auto cabina día/girando | Capturas 21; volante gira, salpicadero/panel visibles; 120,8 FPS (p95 16,7 ms) |
+| Auto cabina nitro | Captura 22; panel/borde en ámbar y llamas |
+| Auto cabina noche / noche+lluvia | Capturas 23–24; panel y gotas visibles, ciudad iluminada; 120,8 FPS (p95 16,7–16,8 ms) |
+| Auto persecución noche+lluvia / día lluvia / día seco | Capturas 25–27; charcos de luz, farolas, lluvia y asfalto brillante; 120,8 FPS (p95 16,8 ms) |
+| Moto persecución día / cabina día / giro (roll) / nitro | Capturas 30–33; cúpula, carenado, manillar y panel; roll de moto al girar; 120,8 FPS (p95 16,8 ms) |
+| Moto cabina noche+lluvia | Captura 35; gotas en cúpula y panel; 111,6 FPS (290 cuadros / 2,60 s, p95 17,4 ms, máx 34 ms) |
+| Choque de moto contra muro | Evento `choque` t=66 378 ms, fuerza 0,736, `caidaMoto: true`; captura 36 del impacto |
+| Caída de moto | Capturas 37–38; vuelco, humo y chispas; traza: `caida` 1,4 → 0 s en ~1,5 s con `invulnerable` 2,9 → 1,4 s |
+| Invulnerabilidad y recuperación | Capturas 39–40; parpadeo 1,5 s; `estadoFinalMoto = {q:619.6, vel:34, velocidad:5.13, caida:0, invulnerable:1.21}`; segundo `choque` t=71 118 ms fuerza 1, `caidaMoto: true` con W mantenida contra el muro tras recuperarse → comportamiento esperado, no bug |
+| Capturas revisadas | 20–27 y 31–40 (día/noche/lluvia, auto y moto, cabina, caída y recuperación); capturas temporales de depuración (`dbg-*`, `iso-*`, `t2-*`, `t3-*`, `t4-*`) eliminadas |
+
 ## 4. Balance
 | Métrica | Valor medido | Objetivo | Estado |
 |---|---|---|---|
-| Vehículos disponibles | 6 (lamborghini, mustang, mercedes, f1, nascar, motogp) | 6 catálogo pedido | OK |
+| Vehículos disponibles | 12 (lamborghini, mustang, mercedes, skyline, supra, porsche, bmw, rx7, viper, f1, nascar, motogp) | 12 catálogo pedido (9 autos + F1 + NASCAR + MotoGP) | OK |
 | Modos disponibles | 3 (carrera, derrape, mixto) | 3 modos pedidos | OK |
 | Longitud del circuito | ≈ 1128,3 m (180 muestras) | Circuito cerrado no circular | OK |
 | Radio mínimo de curva | ≈ 26,9 m | Curvas exigentes pero trazables | OK |
@@ -143,12 +204,14 @@ Arnés: Chrome headless por CDP con GPU real `ANGLE (Intel, Intel(R) UHD Graphic
 | Cuenta atrás | 180–181 pasos de 1/60 (redondeo flotante) | 3 s | OK |
 | Tamaño táctil mínimo | 48 px CSS (GAS 63 px, pausa 48 px) | ≥ 44 px | OK |
 | Récord / guardado | localStorage `game-studio-save` v2 (mejor vuelta y mejor derrape por vehículo) | Persistencia entre recargas | OK |
+| Caída de moto / invulnerabilidad | 1,5 s / 1,5 s tras la caída (total `invulnerable = 3,0 s`) | Recuperación justa sin encadenar caídas | OK |
+| Superficie mojada | agarre 0,74; punta 0,98; frenada ×0,66; tracción ×0,86 | Derrape visible pero controlable | OK |
 
 ## 5. Regresión
 Tras cada arreglo ejecutar, en orden:
 1. `npx tsc --noEmit`
 2. `npm run build`
-3. `npx vitest run` (51 pruebas)
+3. `npx vitest run` (60 pruebas)
 4. Pack de capturas con GPU (`capturas/`) o arneses de humo si el cambio toca UI, escena, gráficos, controles o build.
 
 ## 6. Bloqueantes de release

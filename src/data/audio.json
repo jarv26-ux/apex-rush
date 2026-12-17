@@ -95,6 +95,60 @@
         "sub": 1.1,
         "armonico": 0.95
       },
+      "skyline": {
+        "frecuenciaBase": 46,
+        "recorridoFrecuencia": 140,
+        "brillo": 0.98,
+        "rumor": 1.0,
+        "turbo": 0.85,
+        "sub": 1.05,
+        "armonico": 1.0
+      },
+      "supra": {
+        "frecuenciaBase": 42,
+        "recorridoFrecuencia": 138,
+        "brillo": 0.94,
+        "rumor": 1.0,
+        "turbo": 1.0,
+        "sub": 1.1,
+        "armonico": 1.0
+      },
+      "porsche": {
+        "frecuenciaBase": 52,
+        "recorridoFrecuencia": 168,
+        "brillo": 1.1,
+        "rumor": 0.9,
+        "turbo": 0.4,
+        "sub": 0.88,
+        "armonico": 1.1
+      },
+      "bmw": {
+        "frecuenciaBase": 48,
+        "recorridoFrecuencia": 148,
+        "brillo": 1.0,
+        "rumor": 0.98,
+        "turbo": 0.7,
+        "sub": 1.0,
+        "armonico": 1.02
+      },
+      "rx7": {
+        "frecuenciaBase": 58,
+        "recorridoFrecuencia": 186,
+        "brillo": 1.15,
+        "rumor": 0.88,
+        "turbo": 0.6,
+        "sub": 0.82,
+        "armonico": 1.12
+      },
+      "viper": {
+        "frecuenciaBase": 34,
+        "recorridoFrecuencia": 112,
+        "brillo": 0.8,
+        "rumor": 1.25,
+        "turbo": 0.05,
+        "sub": 1.4,
+        "armonico": 0.88
+      },
       "f1": {
         "frecuenciaBase": 66,
         "recorridoFrecuencia": 220,

@@ -1,6 +1,6 @@
 # 07 · UI / UX
 
-> **Estado: implementado** · Responsable: @ui_ux · Fuente: `00_VISION.md`, `01_MECANICAS.md` · Actualizado: 2026-12-15
+> **Estado: implementado** · Responsable: @ui_ux · Fuente: `00_VISION.md`, `01_MECANICAS.md` · Actualizado: 2026-12-16
 > Implementación: `src/ui/` con `@babylonjs/gui` (un `AdvancedDynamicTexture` por escena, a pantalla completa)
 
 ## 1. Flujo de pantallas
@@ -42,7 +42,7 @@
 ## 3. Controles
 | Acción | Teclado | Mando | Táctil | Remapeable |
 |---|---|---|---|---|
-| Acelerar | W / ↑ | — | `touchGas` (GAS, verde) | No |
+| Acelerar | W / ↑ | — | `touchGas` (ACELERAR, verde, rectangular) | No |
 | Frenar / marcha atrás | S / ↓ | — | `touchFreno` (FRENO, rojo) | No |
 | Girar izquierda / derecha | A / ← y D / → | — | `touchIzq` `<` y `touchDer` `>` | No |
 | Nitro | Shift izquierdo | — | `touchNitro` (NITRO, cian) | No |
@@ -50,7 +50,7 @@
 | Pausa / reanudar | P o Esc | — | `touchPausa` (`II`) | No |
 | Confirmar / navegar menú | Clic o toque | — | Toque | No |
 
-- Los botones táctiles son `Button` de Babylon GUI con `onPointerDownObservable` / `onPointerUpObservable` que escriben directo en `Entrada` (`fijarBotonTactil`), por lo que funcionan con multitoque real (GAS + NITRO + giro + DRIFT a la vez).
+- Los botones táctiles son `Button` de Babylon GUI con `onPointerDownObservable` / `onPointerUpObservable` que escriben directo en `Entrada` (`fijarBotonTactil`), por lo que funcionan con multitoque real (ACELERAR + NITRO + giro + DRIFT a la vez).
 - `pointercancel` y `blur` sueltan todos los botones táctiles para evitar teclas "pegadas".
 - El teclado usa `keydown`/`keyup` y aplica `preventDefault` a flechas y Espacio para que no desplacen la página; `blur` de la ventana suelta teclas y botones táctiles; la pausa se consume una vez por pulsación (`consumirPausa`).
 
@@ -66,7 +66,7 @@
 ## 5. Accesibilidad
 - **Tamaño de texto y contraste:** textos claros (`#f5f8ff`, `#a9b8d6`) sobre paneles oscuros (`rgba(8,12,26,0.76)`) con contorno en textos grandes; acento amarillo `#ffd23f` para lo importante.
 - **Escalado:** todos los controles se multiplican por `escalaUI()`, con mínimo 0,75 lógico, de modo que en pantallas pequeñas el texto no baja de tamaños legibles.
-- **Botones táctiles:** objetivo mínimo de 44 px CSS; medido 48 px (pausa y dirección) y 63 px (GAS) en 390×844.
+- **Botones táctiles:** objetivo mínimo de 44 px CSS; medido 48 px (pausa), 66 px (dirección) y 63 px de alto en pedales (GAS/ACELERAR 113×63 px CSS) en 390×844.
 - **Flashes y sacudida:** no hay luces estroboscópicas ni flashes a pantalla completa; las sacudidas de cámara son breves (≤ 0,25 s) y no se pueden desactivar (mejora pendiente).
 - **Calidad gráfica:** el preset `bajo` desactiva todo el post-proceso (útil en móviles modestos o para reducir fatiga visual).
 - **No implementado:** subtítulos, modo daltonismo, remapeo de controles, dificultad asistida y opción de desactivar sacudida (anotado en `PENDIENTES.md`).
@@ -76,11 +76,12 @@
 - **Escalado de UI:** `escalaUI() = clamp(min(ancho/1100, alto/640), 0.75, 1.5) × factorRender()`, donde `factorRender() = canvas.width / canvas.clientWidth` (≥ 1). Se recalcula al construir cada UI (el juego se recrea al cambiar de escena; la rotación del dispositivo reconstruye la UI con el nuevo tamaño). En móvil 390×844 con ratio 1,5: base 0,75 × 1,5 = 1,125.
 - **Layout vertical (390×844):** título y subtítulo fuera del panel; panel al 92 % de ancho y 495·e de alto anclado abajo; selector de categoría de 56·e de alto; botones de calidad/sonido de 52·e; CORRER de 72·e; ayuda táctil de 2 líneas. Todo cabe sin scroll (`100dvh`, `overflow: hidden`, `touch-action: none`, `user-select: none`).
 - **Layout horizontal (844×390):** panel a la izquierda al 40 % de ancho y 90 % de alto con título dentro; CORRER de 64·e; controles táctiles distribuidos en las esquinas inferiores y pausa arriba centro.
-- **Controles táctiles:** 7 botones: `touchIzq`/`touchDer` abajo izquierda; `touchGas` abajo derecha; `touchFreno` a su izquierda; `touchNitro` encima de GAS; `touchDrift` encima de FRENO; `touchPausa` arriba centro. Tamaños `max(58, round(88·e))` dirección, `max(56, round(84·e))` pedales y `max(48, round(64·e))` pausa, con `e = escalaUI()`.
+- **Controles táctiles:** 7 botones: `touchIzq`/`touchDer` abajo izquierda; `touchGas` (rectangular) abajo derecha; `touchFreno` a su izquierda; `touchNitro` encima de `touchGas` alineado a su borde derecho; `touchDrift` encima de `touchFreno`; `touchPausa` arriba centro. Tamaños `max(58, round(88·e))` dirección, `max(56, round(84·e))` de alto en pedales y `max(48, round(64·e))` pausa, con `e = escalaUI()`.
+- **Botón ACELERAR:** ancho `anchoGas = max(sPedal, round(fuentePedal · 0,72 · longitud(etiqueta) + 24·e))` con `fuentePedal = max(12, round(22·e))`; el texto va centrado y sin recorte (en 390×844, `e = 1,5` de render: `anchoGas = 226 px` render = 113 px CSS; texto "ACELERAR" a 16,5 px CSS ocupa ~84 px CSS). `touchFreno` y `touchDrift` se desplazan a la izquierda usando `anchoGas + hueco`, de modo que no se solapan con `touchGas` ni con `touchIzq`/`touchDer` (en 390×844 quedan libres ~46 px CSS entre columnas; en 844×390, ~454 px).
 - **Zona segura:** no se usa `env(safe-area-inset-*)`; los márgenes laterales/superiores son de al menos 10–14 px (mejora pendiente para notch).
 - **Orientación:** probada la rotación vertical ↔ horizontal con reconstrucción de UI y sin errores.
 
 ## 7. Textos
 - Claves en `src/i18n/es.json` (50 claves): `app.*`, `menu.*`, `cat.<id>.desc`, `stat.*`, `hud.*`, `fin.*`, `touch.*`; acceso con `t(clave)`; si falta una clave devuelve la propia clave y avisa por consola en desarrollo (`src/i18n/index.ts`).
-- Límites prácticos: título del menú hasta 10 caracteres ("APEX RUSH"); nombre de categoría hasta ~12 caracteres; descripción de categoría 1–2 líneas (52·e de alto con `textWrapping`); ayuda de controles 1 línea en horizontal y 2 en vertical; mensajes de HUD hasta ~24 caracteres; etiquetas táctiles cortas (`GAS`, `FRENO`, `NITRO`, `DRIFT`, `II`).
+- Límites prácticos: título del menú hasta 10 caracteres ("APEX RUSH"); nombre de categoría hasta ~12 caracteres; descripción de categoría 1–2 líneas (52·e de alto con `textWrapping`); ayuda de controles 1 línea en horizontal y 2 en vertical; mensajes de HUD hasta ~24 caracteres; etiquetas táctiles cortas (`ACELERAR`, `FRENO`, `NITRO`, `DRIFT`, `II`); `touchGas` es el único de ancho dinámico (ver §6) para admitir "ACELERAR" (8 caracteres) completo.
 - Los textos del menú se generan en español; si se añade otro idioma, las claves deben existir todas (ver `12_LOCALIZACION.md`).

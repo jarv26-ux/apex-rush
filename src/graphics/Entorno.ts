@@ -18,13 +18,16 @@ import {
 } from "@babylonjs/core";
 import { crearAleatorio } from "../core/Formato";
 import type { Pista } from "../systems/Pista";
+import { ClimaEntorno } from "./Clima";
+import { crearDetallesEntorno } from "./EntornoDetalles";
 import { crearEntornoReflejos } from "./Reflejos";
-import { contextoTexto, crearTexturaCielo, crearTexturaVentanas } from "./Texturas";
+import { contextoTexto, crearTexturaCielo } from "./Texturas";
 import { crearVegetacion } from "./Vegetacion";
 
 export interface EntornoCarrera {
   luzDireccional: DirectionalLight;
   sombras: ShadowGenerator;
+  clima: ClimaEntorno;
   /** Recentra la sombra de la luz direccional alrededor del jugador. */
   centrarSombras(x: number, z: number): void;
 }
@@ -193,46 +196,28 @@ export function crearEntorno(scene: Scene, pista: Pista, esMovil: boolean): Ento
     franja.isPickable = false;
   }
 
-  // Skyline de edificios con ventanas encendidas, fusionados en una sola malla.
-  let radioMax = 0;
-  for (const p of pista.puntos) radioMax = Math.max(radioMax, Math.hypot(p.x, p.z));
-  const matFachada = new StandardMaterial("matFachada", scene);
-  const texVentanas = crearTexturaVentanas(scene);
-  texVentanas.uScale = 1.5;
-  texVentanas.vScale = 2.4;
-  matFachada.diffuseTexture = texVentanas;
-  matFachada.emissiveTexture = texVentanas;
-  matFachada.emissiveColor = new Color3(0.75, 0.72, 0.68);
-  matFachada.specularColor = new Color3(0.08, 0.08, 0.1);
-  const edificios: Mesh[] = [];
-  for (let i = 0; i < 46; i++) {
-    const angulo = rnd() * Math.PI * 2;
-    const radio = radioMax + 34 + rnd() * 190;
-    const x = Math.sin(angulo) * radio;
-    const z = Math.cos(angulo) * radio;
-    if (Math.abs(pista.masCercano(x, z).lateral) < 24) continue;
-    const alto = 16 + rnd() * 44;
-    const ancho = 11 + rnd() * 9;
-    const fondo = 11 + rnd() * 9;
-    const ed = MeshBuilder.CreateBox("edificio", { width: ancho, height: alto, depth: fondo }, scene);
-    ed.position.set(x, alto / 2 - 0.04, z);
-    ed.rotation.y = rnd() * Math.PI;
-    edificios.push(ed);
-  }
-  if (edificios.length > 0) {
-    const fusion = Mesh.MergeMeshes(edificios, true, true);
-    if (fusion) {
-      fusion.name = "skyline";
-      fusion.material = matFachada;
-      fusion.isPickable = false;
-    }
-  }
+  // Skyline por capas, farolas y vallas (fusionados para no subir draw calls).
+  const extra = crearDetallesEntorno(scene, pista, rnd, esMovil);
 
   crearVegetacion(scene, pista, esMovil);
+
+  // Clima: ciclo día/noche, lluvia y reflejos del asfalto mojado sobre lo ya creado.
+  const clima = new ClimaEntorno({
+    scene,
+    hemi,
+    luz,
+    matFachada: extra.matFachada,
+    matFachadaLejos: extra.matFachadaLejos,
+    matLampara: extra.matLampara,
+    matBaliza: extra.matBaliza,
+    matLuzSuelo: extra.matLuzSuelo,
+    esMovil,
+  });
 
   return {
     luzDireccional: luz,
     sombras,
+    clima,
     centrarSombras(x: number, z: number): void {
       luz.position.set(x + 45, 85, z - 35);
     },

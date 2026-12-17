@@ -1,11 +1,11 @@
 # 10 · Optimización
 
-> **Estado: medición parcial (GPU de escritorio medida; móvil real pendiente)** · Responsable: @optimizacion · Fuente: `00_VISION.md` · Actualizado: 2026-12-16
+> **Estado: medición parcial (GPU de escritorio medida; móvil real pendiente)** · Responsable: @optimizacion · Fuente: `00_VISION.md` · Actualizado: 2026-12-17
 
 ## 1. Objetivo de rendimiento
 | Plataforma | FPS objetivo | Frame time | Memoria | Tamaño de build |
 |---|---|---|---|---|
-| Escritorio (navegador) | 60 FPS (`fpsObjetivo: 60`) | 16,7 ms | Sin medir | Bundle actual ~8,29 MB (1,83 MB gzip) |
+| Escritorio (navegador) | 60 FPS (`fpsObjetivo: 60`) | 16,7 ms | Sin medir | Bundle actual ~8,34 MB (1,84 MB gzip) |
 | Móvil (navegador) | 60 FPS | 16,7 ms | Sin medir | — |
 | Android (Capacitor) | Diferido a release | — | — | — |
 
@@ -18,7 +18,7 @@
 ## 3. Hallazgos
 | ID | Área | Síntoma | Medición | Causa | Arreglo | Ganancia | Riesgo |
 |---|---|---|---|---|---|---|---|
-| H-01 | Bundle | Chunk principal muy grande | `dist/assets/index-*.js`: ~8 289 kB, gzip ~1 827 kB (Vite avisa > 2000 kB) | Imports raíz de `@babylonjs/core` (D-007), loaders glTF y sin carga diferida | Candidato: code splitting dinámico de escenas/módulos; no aplicado | Sin medir | Bajo (los imports raíz no se tocan) |
+| H-01 | Bundle | Chunk principal muy grande | `dist/assets/index-D6uKtgrY.js`: 8 338,71 kB, gzip 1 841,71 kB (Vite avisa > 2000 kB) | Imports raíz de `@babylonjs/core` (D-007), loaders glTF y sin carga diferida | Candidato: code splitting dinámico de escenas/módulos; no aplicado (0.2.0 +7 kB por clima/cabina/VFX) | Sin medir | Bajo (los imports raíz no se tocan) |
 | H-02 | Render | FPS muy bajos en pruebas | ~2–3 FPS a 1280×720 con SwiftShader | Render por software en headless sin GPU | Nada que arreglar en el juego; falta medir en GPU real | — | Alto si en móvil real no llega a 60 FPS |
 | H-03 | Resolución | Resolución limitada por hardware scaling | Escritorio DPR 2 → ratio 2; móvil DPR 2 → ratio 1,5 (585×1266 en 390×844 en vez de 780×1688) | `setHardwareScalingLevel(1 / min(DPR, escalaRender))` en `Game.ts` | Aplicado | ~44 % menos píxeles en móvil DPR 2 | Baja: menor nitidez |
 | H-04 | Post-proceso | Coste de FXAA/bloom/grano en móvil | Calidad inicial `bajo` en móvil → `aplicarCalidad` devuelve `null` (sin pipeline) | `calidadPorDefecto(true)` + `config.json` | Aplicado (D-012) | Sin medir | Baja: móvil arranca sin bloom |
@@ -26,6 +26,7 @@
 | H-06 | Sombras | Shadow map siempre activo | 1024 móvil / 2048 escritorio, `useBlurExponentialShadowMap`, `blurKernel = 16` | `Entorno.ts` elige tamaño por `esMovil`, pero no por calidad | Candidato: desactivar sombras en preset `bajo` | Sin medir | Baja |
 | H-07 | Partículas | Humo de derrape | 2 sistemas × 160 partículas, emisión 0 si intensidad ≤ 0,5 | `Efectos.ts` ajustado (BUG-007) | Aplicado | Menos emisión ociosa | Baja |
 | H-08 | Instancias | Rivales y gradas sin instancing | 6 vehículos con mallas propias | Modelos procedurales ligeros | Candidato: thin instances para ruedas/stands si la medición real lo pide | Sin medir | Baja |
+| H-09 | Fases 1–6 (2026-12-17) | Detalles de entorno, lluvia, cabina y partículas nuevos | QA dev headless 120 Hz: auto 120,8 FPS (p95 16,7–16,8 ms) y moto en lluvia 111,6 FPS (p95 17,4 ms, máx 34 ms); 0 errores de consola; bundle 8 338,71 kB (+34,8 kB vs 0.1.1 y +49,6 kB vs 0.1.0) | Skyline/farolas/vallas fusionadas por grupo; lluvia 560/240 partículas; rocío 2×90, chispas 220+110; cabina 33/40 mallas; panel digital redibujado solo al cambiar valor | Aplicado: fusión de mallas y partículas acotadas; sin `freeze`/instancing todavía | Sin cuantificar aislado | Baja: medir en móvil real |
 
 ## 4. Herramientas aplicadas
 - **Fusionado de mallas** con `Mesh.MergeMeshes`: skyline (1 malla), vegetación (4 mallas), pista (asfalto, bordillos y meta).

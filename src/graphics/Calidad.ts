@@ -22,13 +22,18 @@ export function calidadPorDefecto(esMovil: boolean): Calidad {
 }
 
 /**
- * Crea (o no) el pipeline de post-proceso para la cámara indicada.
+ * Crea (o no) el pipeline de post-proceso para la cámara o cámaras indicadas.
  * Devuelve null en calidad baja.
  */
-export function aplicarCalidad(scene: Scene, camara: Camera, calidad: Calidad): DefaultRenderingPipeline | null {
+export function aplicarCalidad(
+  scene: Scene,
+  camara: Camera | Camera[],
+  calidad: Calidad,
+): DefaultRenderingPipeline | null {
   if (calidad === "bajo") return null;
+  const camaras = Array.isArray(camara) ? camara : [camara];
 
-  const pipeline = new DefaultRenderingPipeline("pipeline", false, scene, [camara]);
+  const pipeline = new DefaultRenderingPipeline("pipeline", false, scene, camaras);
   pipeline.fxaaEnabled = true;
 
   pipeline.bloomEnabled = true;

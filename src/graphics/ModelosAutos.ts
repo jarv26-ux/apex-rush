@@ -21,6 +21,13 @@ export function construirHipercar(scene: Scene, root: TransformNode, mat: Materi
   caja("soporteIzq", [0.08, 0.34, 0.2], [-0.62, 1.02, -2.0], mat.negro, root, scene);
   caja("soporteDer", [0.08, 0.34, 0.2], [0.62, 1.02, -2.0], mat.negro, root, scene);
   caja("difusor", [1.9, 0.18, 0.26], [0, 0.34, -2.27], mat.secundario, root, scene);
+  caja("aletaAleronIzq", [0.06, 0.22, 0.5], [-0.97, 1.22, -2.05], mat.secundario, root, scene);
+  caja("aletaAleronDer", [0.06, 0.22, 0.5], [0.97, 1.22, -2.05], mat.secundario, root, scene);
+  for (const x of [-0.66, -0.22, 0.22, 0.66]) {
+    caja("aletaDifusor", [0.05, 0.18, 0.28], [x, 0.34, -2.22], mat.negro, root, scene);
+  }
+  caja("branquiaIzq", [0.05, 0.16, 0.6], [-1.01, 0.58, -0.85], mat.negro, root, scene);
+  caja("branquiaDer", [0.05, 0.16, 0.6], [1.01, 0.58, -0.85], mat.negro, root, scene);
   caja("faroIzq", [0.44, 0.08, 0.06], [-0.6, 0.63, 2.25], mat.luzBlanca, root, scene);
   caja("faroDer", [0.44, 0.08, 0.06], [0.6, 0.63, 2.25], mat.luzBlanca, root, scene);
   caja("pilotoIzq", [0.5, 0.09, 0.06], [-0.58, 0.72, -2.27], mat.luzRoja, root, scene);
@@ -53,6 +60,13 @@ export function construirMustang(scene: Scene, root: TransformNode, mat: Materia
   caja("franjaDer", [0.16, 0.02, 4.2], [0.24, 0.96, 0.05], mat.secundario, root, scene);
   caja("spoiler", [1.78, 0.06, 0.3], [0, 1.05, -2.2], mat.secundario, root, scene);
   caja("difusor", [1.72, 0.14, 0.24], [0, 0.34, -2.36], mat.negro, root, scene);
+  caja("aletaSpoilerIzq", [0.05, 0.16, 0.32], [-0.9, 1.07, -2.2], mat.secundario, root, scene);
+  caja("aletaSpoilerDer", [0.05, 0.16, 0.32], [0.9, 1.07, -2.2], mat.secundario, root, scene);
+  caja("soporteSpoilerIzq", [0.07, 0.14, 0.16], [-0.52, 0.98, -2.16], mat.negro, root, scene);
+  caja("soporteSpoilerDer", [0.07, 0.14, 0.16], [0.52, 0.98, -2.16], mat.negro, root, scene);
+  for (const x of [-0.56, 0, 0.56]) {
+    caja("aletaDifusor", [0.05, 0.14, 0.26], [x, 0.34, -2.32], mat.secundario, root, scene);
+  }
   caja("faroIzq", [0.4, 0.1, 0.05], [-0.56, 0.78, 2.39], mat.luzBlanca, root, scene);
   caja("faroDer", [0.4, 0.1, 0.05], [0.56, 0.78, 2.39], mat.luzBlanca, root, scene);
   caja("pilotoIzq", [0.38, 0.12, 0.05], [-0.6, 0.8, -2.39], mat.luzRoja, root, scene);
@@ -84,6 +98,13 @@ export function construirMercedes(scene: Scene, root: TransformNode, mat: Materi
   caja("ventanaDer", [0.05, 0.24, 0.82], [0.76, 1.08, -0.45], mat.cristal, root, scene);
   caja("aleron", [1.7, 0.06, 0.28], [0, 1.02, -2.12], mat.secundario, root, scene);
   caja("difusor", [1.74, 0.16, 0.24], [0, 0.32, -2.3], mat.negro, root, scene);
+  caja("aletaAleronIzq", [0.05, 0.18, 0.34], [-0.86, 1.03, -2.12], mat.secundario, root, scene);
+  caja("aletaAleronDer", [0.05, 0.18, 0.34], [0.86, 1.03, -2.12], mat.secundario, root, scene);
+  caja("soporteAleronIzq", [0.06, 0.12, 0.14], [-0.48, 0.96, -2.1], mat.negro, root, scene);
+  caja("soporteAleronDer", [0.06, 0.12, 0.14], [0.48, 0.96, -2.1], mat.negro, root, scene);
+  for (const x of [-0.58, 0, 0.58]) {
+    caja("aletaDifusor", [0.05, 0.16, 0.26], [x, 0.32, -2.26], mat.negro, root, scene);
+  }
   caja("faroIzq", [0.46, 0.09, 0.05], [-0.54, 0.76, 2.33], mat.luzBlanca, root, scene);
   caja("faroDer", [0.46, 0.09, 0.05], [0.54, 0.76, 2.33], mat.luzBlanca, root, scene);
   caja("pilotoIzq", [0.42, 0.1, 0.05], [-0.56, 0.8, -2.33], mat.luzRoja, root, scene);
@@ -160,6 +181,11 @@ export function construirNascar(
   caja("maletero", [1.84, 0.2, 0.9], [0, 0.92, -2.0], mat.carroceria, root, scene);
   caja("parachoquesTras", [1.96, 0.38, 0.2], [0, 0.55, -2.45], mat.carroceria, root, scene);
   caja("spoiler", [1.86, 0.08, 0.36], [0, 1.18, -2.3], mat.secundario, root, scene);
+  caja("aletaSpoilerIzq", [0.05, 0.22, 0.42], [-0.93, 1.14, -2.3], mat.secundario, root, scene);
+  caja("aletaSpoilerDer", [0.05, 0.22, 0.42], [0.93, 1.14, -2.3], mat.secundario, root, scene);
+  for (const x of [-0.62, -0.21, 0.21, 0.62]) {
+    caja("aletaDifusor", [0.05, 0.2, 0.3], [x, 0.4, -2.38], mat.negro, root, scene);
+  }
   caja("franjaIzq", [0.03, 0.22, 3.5], [-0.99, 0.7, 0.15], mat.secundario, root, scene);
   caja("franjaDer", [0.03, 0.22, 3.5], [0.99, 0.7, 0.15], mat.secundario, root, scene);
   caja("faroIzq", [0.38, 0.12, 0.05], [-0.68, 0.74, 2.53], mat.luzBlanca, root, scene);
