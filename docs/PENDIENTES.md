@@ -20,8 +20,6 @@
 - [ ] (qa) Pruebas de balance con pilotos humanos de distintos niveles (hoy: piloto automático en tests y vuelta completa en smoke) — baja — bloquea a: @qa
 - [ ] (mecánicas) Soporte de mando (gamepad) y remapeo de controles — baja — bloquea a: @mecanicas
 - [ ] (alcance) Multijugador online, campaña/narrativa, cinemáticas y animación esquelética: fuera del MVP actual — baja — bloquea a: @director
-- [ ] (arte) Modelar en Blender las carrocerías de los 6 deportivos procedurales (Skyline, Supra, Porsche 911, BMW M3, RX-7, Viper), F1, NASCAR y MotoGP (hoy solo Lamborghini, Mustang y Mercedes tienen GLB) — baja — bloquea a: @assets
-- [ ] (qa) Revisar orientación del panel del número NASCAR visto de frente en el menú (se ve invertido; en carrera desde atrás es legible) — baja — bloquea a: @ui_ux, @assets
 - [ ] (optimización) Reutilizar una sola geometría GLB por modelo con `thin instances` cuando haya varios rivales del mismo tipo en el modo mixto — baja — bloquea a: @optimizacion
 - [ ] (mecánicas) Ajustar la duración y la puntuación del modo derrape con pilotos humanos (hoy 90 s y multiplicador x1–x5) — baja — bloquea a: @mecanicas
 
@@ -42,3 +40,6 @@
 - [x] (vfx) Lluvia, rocío tras ruedas, chispas de impacto y de caída, charcos de luz de farola y texturas procedurales nuevas (D-024)
 - [x] (qa) Fases 1–6 verificadas en QA dev: 60 tests Vitest, build, 20 capturas (auto/moto día/noche/lluvia/cabina/choque/caída), 0 errores de consola, 111–121 FPS headless (D-024)
 - [x] (docs) MCP de Blender documentado en `docs/14_BLENDER_MCP.md`
+- [x] (assets) Modelar en Blender las carrocerías de los 6 deportivos procedurales (Skyline, Supra, Porsche 911, BMW M3, RX-7, Viper), F1, NASCAR y MotoGP: 12 GLB propios en `public/assets/modelos/` con scripts en `tools/blender/` (4,16 MB, CC0 propias; D-025)
+- [x] (gráficos) Ruedas fusionadas en 2 mallas (goma + llanta de 10 radios), luces emisivas dinámicas en los GLB, panel del número NASCAR en el techo y MSAA 4× solo en calidad `alto` (D-025)
+- [x] (qa) Modelos GLB 0.3.0 verificados en dev, producción local y URL pública: 12/12 GLB HTTP 200, 0 errores/excepciones, 23–26 mallas por vehículo y 48,7–60 FPS en persecución según categoría (D-025)

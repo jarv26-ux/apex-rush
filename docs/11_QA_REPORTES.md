@@ -36,7 +36,7 @@
 | TC-28 | Cabina 1.ª persona (auto y moto) | Carrera en marcha | Pulsar C o botón CÁM; girar, usar nitro, activar lluvia y noche | Modelo propio oculto; salpicadero/volante (auto) o cúpula/carenado/manillar (moto) con panel digital; volante gira; roll de moto; gotas escurren; panel cian/ámbar; sin huecos ni cristales opacos | OK (QA dev capturas 21–24, 31–35) |
 | TC-29 | Choque contra muro y con rival | Coche/moto en carrera | Impactar contra muro con `|vLat| > 4` y contra rival | Rebote, pérdida `16 %·fuerza` (muro) o `12 %·fuerza` extra (rival), chispas, sacudida, evento `choque` con fuerza, x, z y `caidaMoto`; enfriamientos 0,4/0,45 s | OK (Vitest `carrera.test.ts`, `fisica.test.ts`) |
 | TC-30 | Caída de moto, invulnerabilidad y recuperación | MotoGP en carrera | Choque con fuerza ≥ 0,3 (muro) o ≥ 0,55 (rival) | Caída 1,5 s con vuelco, giro, frenada, humo y chispas; después 1,5 s de invulnerabilidad con parpadeo y sin choques; se vuelve a conducir. Un segundo choque si se sigue acelerando contra el muro es esperado | OK (QA dev `informe-fase56-dev.json`, capturas 36–40) |
-| TC-31 | Modelos GLB 0.3.0, ruedas y número NASCAR | Menú y carrera en las 12 categorías (dev y build de producción) | 1) Recorrer las 12 categorías en el menú y capturar 2) Iniciar carrera en cada una y revisar parrilla y conducción 3) Medir FPS en persecución 4) Comprobar panel de número NASCAR en techo (jugador y rivales) y ruedas de 10 radios | 12 GLB cargados (HTTP 200), 0 errores/excepciones de consola, 6 vehículos por parrilla con 23–26 mallas hijas cada uno, número visible y orientado en carrera, FPS ~53–60 en persecución GPU integrada | OK (QA dev + QA local prod 2026-12-17; ver §3.4 y §3.5) |
+| TC-31 | Modelos GLB 0.3.0, ruedas y número NASCAR | Menú y carrera en las 12 categorías (dev y build de producción) | 1) Recorrer las 12 categorías en el menú y capturar 2) Iniciar carrera en cada una y revisar parrilla y conducción 3) Medir FPS en persecución 4) Comprobar panel de número NASCAR en techo (jugador y rivales) y ruedas de 10 radios | 12 GLB cargados (HTTP 200), 0 errores/excepciones de consola, 6 vehículos por parrilla con 23–26 mallas hijas cada uno, número visible y orientado en carrera, FPS ~53–60 en persecución GPU integrada | OK (QA dev + QA local prod + QA pública 2026-12-17; ver §3.4 y §3.5) |
 
 ## 2. Bugs
 ### BUG-001 — Cielo blanco en lugar de degradado atardecer
@@ -211,6 +211,19 @@ Arnés dev `qa-modelos-dev.mjs` (Vite dev en `127.0.0.1:5174`, Chrome headless 1
 | FPS dev en persecución (2,2–2,4 s) | Lamborghini 55,4 FPS (131 cuadros, p95 33,4 ms) · F1 53,2 (117, p95 33,4) · NASCAR 55,9 (123, p95 33,3) · MotoGP 60,0 (133, p95 16,9 ms). Antes de fusionar ruedas y dejar MSAA solo en `alto`: 50,0 · 40,9 · 48,2 · 54,5 |
 | FPS build de producción local | Lamborghini: menú 55,2 y carrera 55,7 FPS (156 cuadros en 2,8 s, p95 33,3 ms). F1 (9 clics reales en `>` del menú): menú 50,8 y carrera 56,1 FPS (156 cuadros en 2,78 s, p95 33,3 ms). 0 errores, 0 excepciones |
 | Observaciones | La conducción automática con W sin girar saca el coche a la hierba («¡VUELVE A LA PISTA!»), comportamiento esperado; la captura sirve igualmente para medir FPS con los 6 GLB en escena. Las cifras son de GPU integrada en headless a 1080p con vsync de 60 Hz; el objetivo de 60 FPS estables en móvil real sigue pendiente |
+
+### 3.5 Verificación de la publicación pública 0.3.0 (2026-12-17)
+URL: `https://jarv26-ux.github.io/apex-rush/` (rama `gh-pages`, commit `e9f08db`; `main` en `bdd3381`). Arnés `qa-publica-030.mjs` en Chrome headless 1920×1080 con ANGLE/D3D11 (GPU Intel UHD 630), sin `window.juego` (`undefined`), caché desactivada; capturas e informe en `capturas/verificacion-publica-030/`.
+
+| Comprobación | Resultado |
+|---|---|
+| Propagación y HTTP | HTML público con `assets/index-B_HkLgz1.js` (comprobado a los ~20 s); raíz 200 gzip; bundle 200 gzip (8 340 727 B); **12 GLB 200 gzip** con los bytes exactos de `public/assets/modelos/` (205 380–1 087 084 B) |
+| Carga y consola | Canvas 1920×1080, título `APEX RUSH · Arcade Racing`, 0 errores de consola, 0 excepciones, 0 avisos `GL_INVALID_VALUE` (en 0.2.0 había 24) |
+| Menú (clics reales en `>`) | Recorrido Lamborghini (1/12) → F1 (10/12) → Cup Series (11/12) → MotoGP (12/12); GLB nuevos visibles con carrocería suave, ruedas de 10 radios y número `07` legible en el techo del NASCAR (`pub-01` a `pub-04`) |
+| Carrera MotoGP | Clic real en CORRER con MotoGP: parrilla con 6 vehículos GLB (moto + rivales), piloto integrado, carenado, cúpula y ruedas; 12/12 GLB servidos con 200 durante la sesión (`pub-05`, `pub-06`) |
+| Cabina y lluvia | C → cabina de moto; R → lluvia y gotas (`pub-07`, `pub-08`) |
+| FPS | Menú Lamborghini 56,6 FPS (p50 17,7 ms, p95 18,5 ms) · menú MotoGP 57,1 FPS (p95 18,5 ms) · carrera MotoGP 48,7 FPS en 2,79 s por un tirón de 442 ms al entrar en carrera (p50 17,7 ms, p95 18,5 ms) · cabina MotoGP con lluvia 56,7 FPS en 4,04 s (p50 17,7 ms, p95 18,4 ms, máx 25,5 ms) |
+| Observación | Con W mantenida y sin girar, la moto sale a la hierba y cae («¡VUELVE A LA PISTA!», «¡CAÍDA!»), comportamiento esperado del juego; las cifras de FPS incluyen esa secuencia |
 
 ## 4. Balance
 | Métrica | Valor medido | Objetivo | Estado |

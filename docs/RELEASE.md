@@ -50,10 +50,10 @@
 | Paso | Resultado |
 |---|---|
 | Repositorio | `jarv26-ux/apex-rush` público |
-| Rama `main` | Código fuente (sin `node_modules/`, `dist/`, `capturas/`); commit `PENDIENTE_HASH_MAIN` de la versión 0.3.0 |
-| Rama `gh-pages` | Contenido de `dist/` + `.nojekyll`; commit `PENDIENTE_HASH_PAGES` de la publicación 0.3.0 |
-| Verificación HTTP | Raíz 200 gzip; bundle nuevo `index-B_HkLgz1.js` 200 gzip; 12 GLB 200; manifest, iconos y robots 200 |
-| Verificación en navegador (0.3.0) | PENDIENTE_QA_PUBLICA |
+| Rama `main` | Código fuente (sin `node_modules/`, `dist/`, `capturas/`); commit `bdd3381` de la versión 0.3.0 |
+| Rama `gh-pages` | Contenido de `dist/` + `.nojekyll`; commit `e9f08db` de la publicación 0.3.0 |
+| Verificación HTTP | Raíz 200 gzip; bundle nuevo `index-B_HkLgz1.js` 200 gzip (8 340 727 B); 12 GLB 200 gzip; manifest, iconos y robots 200 |
+| Verificación en navegador (0.3.0) | Chrome headless CDP 1920×1080 ANGLE/D3D11: canvas activo, 0 errores, 0 excepciones, 0 avisos `GL_INVALID_VALUE`; menús Lamborghini/F1/NASCAR/MotoGP con GLB, carrera MotoGP (6 GLB), cabina y lluvia verificados con capturas; 56,6–57,1 FPS en menú, 48,7 FPS en carrera MotoGP (tirón de 442 ms al entrar; p95 18,5 ms) y 56,7 FPS en cabina con lluvia; ver `docs/13_PUBLICACION.md` §9 |
 | Verificación en navegador (0.2.0) | Chrome headless CDP 1920×1080 ANGLE/D3D11: 0 errores, 0 excepciones, 24 avisos `GL_INVALID_VALUE` de ANGLE al compilar shaders; carrera, cabina, noche y lluvia verificados; ver `docs/13_PUBLICACION.md` §8 |
 
 ## 6. Pendientes posteriores a 0.3.0

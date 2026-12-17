@@ -130,3 +130,19 @@ Se publicaron las fases 1–6 (acabado visual de vehículos, entorno urbano, cic
 | Interacción | Clic real en CORRER, W/D para conducir; C → cabina (salpicadero, volante, panel cian); N → noche (cielo azul oscuro, ventanas encendidas); R → lluvia (partículas y gotas); C → persecución con noche y lluvia |
 | FPS medido | Persecución inicial: p50 16,7 ms, p95 33,4 ms, medio 40,5 FPS en 3,95 s por un tirón de carga de shaders de 533 ms al entrar en carrera; cabina con noche y lluvia: **58,9 FPS** medios (599 cuadros / 10,18 s, p50 16,7 ms, p95 17,0 ms, máx 33,5 ms) |
 | Capturas e informe | `capturas/verificacion-publica-020/`: `pub-01-menu.png` (selector 1/12), `pub-02-persecucion.png`, `pub-03-cabina.png`, `pub-04-cabina-noche.png`, `pub-05-cabina-noche-lluvia.png`, `pub-06-persecucion-noche-lluvia.png` e `informe-publica-020.json` |
+
+## 9. Publicación 0.3.0 (2026-12-17)
+Se publicaron los 12 vehículos con GLB propios de Blender, las ruedas fusionadas en 2 mallas, las luces emisivas dinámicas en los GLB y el MSAA 4× solo en calidad `alto` (D-025), en el mismo enlace y sin cambiar infraestructura ni URL.
+
+| Paso | Resultado |
+|---|---|
+| Código en `main` | Commit `bdd3381` — 12 GLB (9 nuevos + 3 regenerados), 4 scripts de generador en `tools/blender/` (`lib_modelos.py`, `generar_autos.py`, `generar_pistas.py`, `generar_moto.py`), cambios en `ModelosGLB.ts`, `ModelosAutos.ts`, `PiezasVehiculo.ts`, `Calidad.ts`, `MenuScene.ts` y `RaceScene.ts`, docs y versión `0.3.0` |
+| Sitio en `gh-pages` | Commit `e9f08db` — contenido de `dist/` + `.nojekyll` |
+| Build | `npx tsc --noEmit` OK · `npm run build` OK · `npx vitest run` 9 archivos / 60 pruebas OK; bundle `assets/index-B_HkLgz1.js` (8 340 727 B; gzip 1 842,49 kB) |
+| Propagación | El HTML público pasó a `assets/index-B_HkLgz1.js` en ~20 s (comprobado con `Cache-Control: no-cache`) |
+| Página raíz y bundle | Raíz HTTP 200 gzip; bundle HTTP 200 `application/javascript` gzip, 8 340 727 B |
+| GLB | 12/12 modelos de `public/assets/modelos/` → HTTP 200 gzip con los bytes exactos (205 380–1 087 084 B; total 4 158 508 B) |
+| Navegador real (QA pública) | Chrome headless 1920×1080, ANGLE/D3D11 Intel UHD 630, sin `window.juego`: canvas 1920×1080, título `APEX RUSH · Arcade Racing`, **0 errores, 0 excepciones, 0 avisos `GL_INVALID_VALUE`** |
+| Interacción | 9 clics reales en `>` (Lamborghini → F1), `>` → NASCAR (número `07` legible), `>` → MotoGP; CORRER con MotoGP (parrilla GLB), W, C (cabina) y R (lluvia) |
+| FPS medido | Menú Lamborghini 56,6 FPS (p50 17,7 / p95 18,5 ms) · menú MotoGP 57,1 FPS (p95 18,5 ms) · carrera MotoGP 48,7 FPS en 2,79 s por un tirón de 442 ms al entrar (p50 17,7 / p95 18,5 ms) · cabina MotoGP con lluvia 56,7 FPS en 4,04 s (p95 18,4 ms, máx 25,5 ms) |
+| Capturas e informe | `capturas/verificacion-publica-030/`: `pub-01-menu-lamborghini.png`, `pub-02-menu-f1.png`, `pub-03-menu-nascar.png`, `pub-04-menu-motogp.png`, `pub-05-parrilla-motogp.png`, `pub-06-conduciendo-motogp.png`, `pub-07-cabina-motogp.png`, `pub-08-cabina-motogp-lluvia.png` e `informe-publica-030.json` |
