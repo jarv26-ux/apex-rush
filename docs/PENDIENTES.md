@@ -21,6 +21,7 @@
 - [ ] (mecánicas) Soporte de mando (gamepad) y remapeo de controles — baja — bloquea a: @mecanicas
 - [ ] (alcance) Multijugador online, campaña/narrativa, cinemáticas y animación esquelética: fuera del MVP actual — baja — bloquea a: @director
 - [ ] (arte) Modelar en Blender las carrocerías de los 6 deportivos procedurales (Skyline, Supra, Porsche 911, BMW M3, RX-7, Viper), F1, NASCAR y MotoGP (hoy solo Lamborghini, Mustang y Mercedes tienen GLB) — baja — bloquea a: @assets
+- [ ] (qa) Revisar orientación del panel del número NASCAR visto de frente en el menú (se ve invertido; en carrera desde atrás es legible) — baja — bloquea a: @ui_ux, @assets
 - [ ] (optimización) Reutilizar una sola geometría GLB por modelo con `thin instances` cuando haya varios rivales del mismo tipo en el modo mixto — baja — bloquea a: @optimizacion
 - [ ] (mecánicas) Ajustar la duración y la puntuación del modo derrape con pilotos humanos (hoy 90 s y multiplicador x1–x5) — baja — bloquea a: @mecanicas
 

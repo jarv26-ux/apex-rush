@@ -180,10 +180,10 @@ export class RaceScene {
   /** Carga las carrocerías GLB y sustituye los modelos procedurales sin bloquear la escena. */
   private async cargarModelosGLB(): Promise<void> {
     const tareas: Array<Promise<void>> = [
-      this.reemplazarVisual(this.jugador, this.categoria, this.categoria.color),
+      this.reemplazarVisual(this.jugador, this.categoria, this.categoria.color, "01"),
     ];
     for (const { rival, visual } of this.rivales) {
-      tareas.push(this.reemplazarVisual(visual, rival.categoria, rival.color));
+      tareas.push(this.reemplazarVisual(visual, rival.categoria, rival.color, rival.numero));
     }
     await Promise.allSettled(tareas);
   }
@@ -192,12 +192,14 @@ export class RaceScene {
     visual: VehiculoVisual,
     categoria: Categoria,
     color: string,
+    numero: string,
   ): Promise<void> {
     const nuevo = await cargarModeloVehiculoGLB(
       this.scene,
       categoria.id,
       color,
       categoria.colorSecundario,
+      numero,
     );
     if (!nuevo || this.desechada) {
       nuevo?.root.dispose(false, true);

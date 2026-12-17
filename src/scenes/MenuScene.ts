@@ -189,6 +189,7 @@ export class MenuScene {
       categoria.id,
       categoria.color,
       categoria.colorSecundario,
+      "07",
     ).then((nuevo) => {
       if (!nuevo || token !== this.tokenModelo || this.modelo.actual !== visual) {
         nuevo?.root.dispose(false, true);

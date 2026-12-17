@@ -10,3 +10,5 @@ ios/
 .env
 .env.*
 capturas/
+__pycache__/
+*.pyc

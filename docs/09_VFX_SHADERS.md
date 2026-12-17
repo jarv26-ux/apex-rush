@@ -27,6 +27,7 @@
 | Efecto | Parámetros | Calidad | Coste |
 |---|---|---|---|
 | FXAA | `fxaaEnabled = true` | Medio y Alto | Bajo |
+| MSAA | `pipeline.samples = 4` (1 muestra en Medio = sin MSAA) | Solo Alto | Medio-alto |
 | Bloom | `bloomEnabled = true`; umbral 0,8 / 0,72; peso 0,24 / 0,34; kernel 48 / 64; escala 0,5 | Medio / Alto | Medio |
 | Tone mapping ACES | `imageProcessingEnabled`, `toneMappingEnabled`, ACES; exposición 1,15 / 1,25; contraste 1,2 / 1,28 | Medio / Alto | Bajo |
 | Aberración cromática | `aberrationAmount = 14`, `radialIntensity = 0,55` | Solo Alto | Bajo |
@@ -36,6 +37,7 @@
 
 - `aplicarCalidad(scene, camara, calidad)` devuelve `null` en `bajo` (no se crea pipeline); en el menú se recrea al cambiar la calidad (`alternarCalidad`), y la calidad se guarda en `Guardado`.
 - Ciclo de calidad: `bajo → medio → alto → bajo` (`siguienteCalidad`).
+- **MSAA:** se activa 4× solo en `alto` (junto a FXAA) para suavizar bordes de las carrocerías GLB; en `medio` el pipeline queda en 1 muestra y solo aplica FXAA, porque 2× MSAA a 1920×1080 hacía caer la GPU integrada Intel UHD 630 de ~55 a ~49 FPS en persecución (ver `10_OPTIMIZACION.md` H-10).
 
 ### 4. Materiales
 | Material | Uso | Texturas | Parámetros |
@@ -52,6 +54,7 @@
 | `matSuelo` / `matMetal` / `matGrada` / `matTecho` / `matTronco` / `matCopaA` / `matCopaB` / `matRoca` | Césped, estructura, gradas y vegetación | — | `StandardMaterial` colores planos |
 | `matCabinaCristal` / `matCabinaGotas` / `matCabinaPanel` | Cabina 1.ª persona (auto y moto) | `crearTexturaCristal` (trapecio RGBA con brillos diagonales), `crearTexturaGotas` (gotas RGBA), `DynamicTexture` 256×128 | `emissiveTexture` + `opacityTexture`; gotas con alfa `lluvia · 0,8` auto / `0,62` moto; panel cian `#7df9ff` / ámbar `#ffd27a` con nitro (`PanelDigital`) |
 | Materiales de vehículo (`crearMateriales`) | Pintura `carroceria`/`secundario` (PBR clearcoat), `negro`, `cristal`, `llanta`, `llamaNitro`, `luzBlanca` y `luzRoja` | — | Por color de categoría/rival; `luzBlanca` (faros) y `luzRoja` (freno) emisivas variables; `llamaNitro` emisiva |
+| Materiales GLB (`ModelosGLB.ts` · `pintarMateriales`) | El GLB trae `Carroceria`, `Secundario`, `Negro`, `Cristal`, `Metal`, `Oro`, `Faro` y `Piloto`; por vehículo se clonan `Carroceria`/`Secundario` y se repintan con el color de equipo, y `Faro`/`Piloto` se sustituyen por `luzBlanca`/`luzRoja` | — | Las copias por vehículo evitan que dos rivales del mismo modelo compartan color; las luces responden al clima y al freno |
 | Humo / rocío / chispas | Partículas | `crearTexturaHumo`, `crearTexturaRocio`, `crearTexturaChispa` | `ParticleSystem`: humo `BLENDMODE_STANDARD` 160; rocío `BLENDMODE_STANDARD` 90; chispas `BLENDMODE_ADD` 220 (impacto) y 110 (caída) |
 
 ### 5. Shaders y capas
@@ -64,6 +67,7 @@
 |---|---|---|---|
 | Sombras | 1024 móvil / 2048 escritorio (activas) | Igual | Igual |
 | Post-proceso | Off | FXAA + bloom + ACES | FXAA + bloom + ACES + aberración + grano + sharpen |
+| MSAA | Off (sin pipeline) | Off (1 muestra; solo FXAA) | 4× |
 | SSAO | Off | Off | Off |
 | Escala de render | 1.5 móvil / 2 escritorio (limitada por DPR) | Igual | Igual |
 | Exposición / contraste | — | 1,15 / 1,2 | 1,25 / 1,28 |
@@ -107,7 +111,8 @@
 
 ### 9. API
 - **VFX:** `Efectos.actualizarDerrape(x, z, yaw, intensidad, medioAncho?, atras?)`, `Efectos.actualizarRocio(x, z, yaw, velocidad, lluvia, medioAncho?, atras?)`, `Efectos.chispasEn(x, z, fuerza, altura?)`, `Efectos.actualizarCaida(x, z, activa)`, `Efectos.detenerEmisores()` y `Efectos.dispose()`. No existe un `playEffect(nombre, posicion)` genérico ni funciones `screenShake`/`hitStop`/`flash`/`distorsion` independientes; la sacudida es `CamaraPersecucion.sacudir(fuerza)`. En cabina, `CabinaPrimeraPersona.actualizar(dt, camara, datos)` anima volante, gotas y panel digital.
-- **Gráficos:** `aplicarCalidad(scene, camara, calidad)` devuelve `DefaultRenderingPipeline | null`; `calidadPorDefecto(esMovil)`, `siguienteCalidad(actual)`; `crearEntorno(scene, pista, esMovil)` devuelve luces/sombras, materiales de detalles y `centrarSombras(x, z)`; `ClimaEntorno` expone `noche`, `lluvia`, `esNoche`, `llueve`, `alternarNoche()`, `alternarLluvia()`, `fijarNoche(activa)`, `fijarLluvia(activa)`, `actualizar(dt, vista)` y `dispose()`.
+- **Gráficos:** `aplicarCalidad(scene, camara, calidad)` devuelve `DefaultRenderingPipeline | null` (en `alto` con `samples = 4`; en `medio`, 1); `calidadPorDefecto(esMovil)`, `siguienteCalidad(actual)`; `crearEntorno(scene, pista, esMovil)` devuelve luces/sombras, materiales de detalles y `centrarSombras(x, z)`; `ClimaEntorno` expone `noche`, `lluvia`, `esNoche`, `llueve`, `alternarNoche()`, `alternarLluvia()`, `fijarNoche(activa)`, `fijarLluvia(activa)`, `actualizar(dt, vista)` y `dispose()`.
+- **Vehículos GLB:** `cargarModeloVehiculoGLB(scene, tipo, color, colorSecundario, numero?)` devuelve `Promise<ModeloVehiculo | null>` (caché de contenedores por escena; `numero` solo se usa en NASCAR para el panel del techo); `crearRueda(...)` construye las ruedas en Babylon con 2 mallas fusionadas (goma y llanta).
 
 ### 10. Accesibilidad
 - El preset `bajo` elimina por completo el post-proceso (bloom, grano, aberración), útil en móviles modestos o para personas sensibles al brillo.

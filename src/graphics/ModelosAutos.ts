@@ -3,7 +3,7 @@
  * Cada función añade las piezas al nodo raíz y devuelve ruedas y llamas de nitro.
  */
 import { Color3, DynamicTexture, MeshBuilder, StandardMaterial } from "@babylonjs/core";
-import type { Scene, TransformNode } from "@babylonjs/core";
+import type { Mesh, Scene, TransformNode } from "@babylonjs/core";
 import type { MaterialesVehiculo, ResultadoModelo } from "./PiezasVehiculo";
 import { caja, crearLlamas, crearRueda } from "./PiezasVehiculo";
 import { contextoTexto } from "./Texturas";
@@ -193,14 +193,7 @@ export function construirNascar(
   caja("pilotoIzq", [0.42, 0.1, 0.05], [-0.64, 0.78, -2.56], mat.luzRoja, root, scene);
   caja("pilotoDer", [0.42, 0.1, 0.05], [0.64, 0.78, -2.56], mat.luzRoja, root, scene);
 
-  if (numero) {
-    // Panel del número en el techo, dibujado en una textura procedural.
-    const panel = MeshBuilder.CreateGround("panelNumero", { width: 1.2, height: 1.0 }, scene);
-    panel.position.set(0, 1.5, -0.4);
-    panel.parent = root;
-    panel.isPickable = false;
-    panel.material = crearMaterialNumero(scene, numero);
-  }
+  if (numero) crearPanelNumero(scene, root, numero, PANEL_TECHO_PROCEDURAL);
 
   const ruedas = [
     crearRueda("ruedaDI", -0.88, 1.5, 0.42, 0.36, scene, root, mat),
@@ -210,6 +203,41 @@ export function construirNascar(
   ];
   const llamas = crearLlamas("llama", [[-0.36, 0.36, -2.6], [0.36, 0.36, -2.6]], scene, root, mat.llama);
   return { ruedas, delanteras: ruedas.slice(0, 2), llamas };
+}
+
+/** Posición y tamaño del panel de número sobre el techo (coordenadas locales del vehículo). */
+export interface PanelNumero {
+  y: number;
+  z: number;
+  ancho: number;
+  largo: number;
+}
+
+// Techo de la carrocería GLB de NASCAR (alto 1,25 m) y del respaldo procedural (alto 1,49 m).
+const PANEL_TECHO_GLB: PanelNumero = { y: 1.258, z: -0.24, ancho: 1.0, largo: 0.82 };
+const PANEL_TECHO_PROCEDURAL: PanelNumero = { y: 1.5, z: -0.4, ancho: 1.2, largo: 1.0 };
+
+/**
+ * Panel del número de carreras sobre el techo del NASCAR. Lo usan la carrocería GLB
+ * (por defecto, techo a 1,25 m) y el modelo procedural de respaldo.
+ */
+export function crearPanelNumero(
+  scene: Scene,
+  root: TransformNode,
+  numero: string,
+  ubicacion: PanelNumero = PANEL_TECHO_GLB,
+): Mesh {
+  const panel = MeshBuilder.CreateGround(
+    "panelNumero",
+    { width: ubicacion.ancho, height: ubicacion.largo },
+    scene,
+  );
+  panel.position.set(0, ubicacion.y, ubicacion.z);
+  panel.rotation.x = 0.028;
+  panel.parent = root;
+  panel.isPickable = false;
+  panel.material = crearMaterialNumero(scene, numero);
+  return panel;
 }
 
 /** Material con el número de carreras sobre panel claro (para el techo del NASCAR). */

@@ -3,6 +3,27 @@
 Todos los cambios relevantes de APEX RUSH se documentan en este archivo.
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y versionado `MAYOR.MENOR.PARCHE`.
 
+## [0.3.0] - 2026-12-17
+
+Actualización de modelos de vehículos: los 12 vehículos usan carrocerías GLB propias modeladas en Blender, con superficie suavizada, ruedas más realistas y luces emisivas del juego. Sin cambios en mecánicas, pista, modos, controles, menú, audio ni guardado.
+
+### Añadido
+- **9 autos de calle GLB propios** (`generar_autos.py` + `lib_modelos.py`): Lamborghini Huracán STO, Mustang Dark Horse, Mercedes-AMG GT 63, Skyline GT-R R34, Supra MK4, Porsche 911 GT3 RS, BMW M3 GTR E46, RX-7 FD y Viper GTS; loft de secciones suavizado, huecos de rueda booleanos, cabina de cristal, faros/pilotos, parrillas, branquias, alerones, escapes, discos/llantas y librea repintable por categoría y rival (206–265 KB cada uno).
+- **F1, NASCAR y MotoGP GLB propios** (`generar_pistas.py`, `generar_moto.py`): monoplaza con monocasco, pontones, halo, airbox, alerones multi-elemento y suspensiones (657 KB); stock car con cabina, splitter, spoiler y escapes (238 KB); moto tipo "ninja" con carenado, quilla, winglets, cúpula, horquilla invertida, basculante, escape y piloto en cuero con casco y visor integrado (1,09 MB).
+- **Carga e instanciación GLB** (`src/graphics/ModelosGLB.ts`): caché de `AssetContainer` por escena, repintado de `Carroceria`/`Secundario` por vehículo, sustitución de `Faro`/`Piloto` por los materiales emisivos dinámicos (`luzBlanca`/`luzRoja`), ruedas y llamas de nitro creadas en Babylon.
+- **Panel del número NASCAR** sobre el techo, compartido entre GLB y modelo procedural (`crearPanelNumero`).
+
+### Cambiado
+- **Ruedas** (`crearRueda`): neumático de toro de 28 teselas, barril de 24 y llanta de 10 radios con buje; goma y llanta fusionadas en 2 mallas por rueda (antes 4) → 23–26 mallas hijas por vehículo GLB (antes 32–34).
+- **MotoGP:** piloto integrado, sin pivote de dirección; se inclina completa en curva.
+- **Antialias:** MSAA 4× solo en calidad `alto`; `medio` queda con 1 muestra y FXAA para sostener los FPS en GPU integrada.
+- Los modelos procedurales de `ModelosAutos.ts`/`ModeloMotoGP.ts` se conservan como respaldo si falta un GLB.
+- Versión del proyecto a `0.3.0`; bundle principal 8 340,72 kB (1 842,49 kB gzip). Assets registrados en `docs/ASSETS_LICENCIAS.md` (CC0 propias).
+
+### Pruebas
+- `npx tsc --noEmit`, `npm run build` y `npx vitest run`: OK (9 archivos, 60 pruebas).
+- QA dev (12 categorías, 6 vehículos GLB por carrera) y QA de producción local (Lamborghini y F1): 0 errores de consola, 0 excepciones, GLB HTTP 200, 53–60 FPS en persecución con Intel UHD 630 a 1920×1080.
+
 ## [0.2.0] - 2026-12-17
 
 Actualización visual y de conducción en seis fases sobre el mismo juego, la misma pista y los mismos modos.

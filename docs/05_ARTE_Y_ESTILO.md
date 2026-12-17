@@ -1,9 +1,9 @@
 # 05 · Arte y estilo
 
-> **Estado: implementado (100 % procedural; 12 vehículos, clima día/noche/lluvia, cabina 1.ª persona)** · Responsable: @arte · Fuente: `00_VISION.md` · Actualizado: 2026-12-17
+> **Estado: implementado (12 vehículos con GLB propios de Blender; clima día/noche/lluvia, cabina 1.ª persona)** · Responsable: @arte · Fuente: `00_VISION.md` · Actualizado: 2026-12-17
 
 ## 1. Declaración de estilo
-Arcade de carreras luminoso y saturado, con atardecer de neón, siluetas limpias y lectura inmediata a alta velocidad. La geometría es procedural y estilizada (vehículos de volúmenes claros, skyline de edificios, pinos y rocas low-poly), sin texturas fotorrealistas externas. El contraste entre asfalto oscuro, bordillos rojos/blancos y cielo cálido guía la conducción sin necesidad de minimapa. El ciclo día/noche y la lluvia añaden dos lecturas extra: noche azulada con farolas, ventanas, faros y luz de cabina; lluvia con asfalto brillante, gotas en el cristal, rocío tras las ruedas y niebla más cerrada.
+Arcade de carreras luminoso y saturado, con atardecer de neón, siluetas limpias y lectura inmediata a alta velocidad. Los 12 vehículos tienen carrocería GLB propia modelada en Blender con volúmenes suavizados (loft de secciones), pintura PBR con barniz y ruedas de neumático redondeado y llanta de 10 radios; el entorno sigue siendo procedural y estilizado (skyline de edificios, pinos y rocas low-poly), sin texturas fotorrealistas externas. El contraste entre asfalto oscuro, bordillos rojos/blancos y cielo cálido guía la conducción sin necesidad de minimapa. El ciclo día/noche y la lluvia añaden dos lecturas extra: noche azulada con farolas, ventanas, faros y luz de cabina; lluvia con asfalto brillante, gotas en el cristal, rocío tras las ruedas y niebla más cerrada.
 
 ## 2. Referencias
 | Referencia | Tipo | Qué se toma | Qué NO se copia |
@@ -34,9 +34,8 @@ Arcade de carreras luminoso y saturado, con atardecer de neón, siluetas limpias
 | Peligro / éxito | `#ff5a4f` / `#4dff9a` | Aviso fuera de pista / récord | — |
 | Panel UI | `rgba(8,12,26,0.76)` | Paneles y overlays | — |
 | Botón UI | `rgba(18,27,52,0.92)` | Botones secundarios | — |
-| Vehículos (3 GLB) | Lamborghini `#ff3b30`/`#16181f` · Mustang `#2f6bff`/`#f2f4f8` · Mercedes `#c8ccd6`/`#101114` | Carrocería y librea GLB | — |
-| Vehículos (6 procedurales) | Skyline `#1f5fd6`/`#d9dee8` · Supra `#ff7a00`/`#16181f` · Porsche 911 `#f2f4f8`/`#e0202a` · BMW M3 `#b8bfca`/`#1f4fd1` · RX-7 `#ffd21a`/`#16181f` · Viper `#1b3fd8`/`#f2f4f8` | Carrocería procedural (base hipercar) y librea propia | — |
-| Vehículos (3 especiales) | F1 `#00d9ff`/`#0b1020` · NASCAR `#ffb300`/`#1b2a6b` · MotoGP `#7cff3a`/`#101114` | Carrocería y librea procedural | — |
+| Vehículos (9 autos de calle, GLB) | Lamborghini `#ff3b30`/`#16181f` · Mustang `#2f6bff`/`#f2f4f8` · Mercedes `#c8ccd6`/`#101114` · Skyline `#1f5fd6`/`#d9dee8` · Supra `#ff7a00`/`#16181f` · Porsche 911 `#f2f4f8`/`#e0202a` · BMW M3 `#b8bfca`/`#1f4fd1` · RX-7 `#ffd21a`/`#16181f` · Viper `#1b3fd8`/`#f2f4f8` | Carrocería y librea GLB repintada por categoría | — |
+| Vehículos (3 especiales, GLB) | F1 `#00d9ff`/`#0b1020` · NASCAR `#ffb300`/`#1b2a6b` · MotoGP `#7cff3a`/`#101114` | Carrocería y librea GLB propias | — |
 | Rivales | `#00e676`, `#ff4081`, `#7c4dff`, `#00b0ff`, `#ff6d00` | Colores de los 5 rivales | — |
 | Cielo noche | Cenit `#050a18` → `#0d1a36` → resplandor urbano `#27324d`; luna/farolas cálidas `#ffd27a` | Domo nocturno (`crearTexturaCieloNoche`) | — |
 | Lluvia | `#9fc4ff` / `#cfe3ff` (estelas), niebla `#6f7f9a` | Partículas y rocío tras ruedas | — |
@@ -47,31 +46,33 @@ Arcade de carreras luminoso y saturado, con atardecer de neón, siluetas limpias
 | Carenado MotoGP | Base `#7cff3a`/`#101114` con franjas cian `#39d5ff` y cúpula `#bfe6ff` | Detalle de carenado lateral, frontal y cúpula | — |
 
 ## 4. Silueta y legibilidad
-- **Lamborghini Huracán STO:** cuña baja y ancha, cabina retrasada, alerón trasero y color rojo dominante (GLB).
-- **Mustang Dark Horse:** cupé musculoso azul con alerón y franjas laterales (GLB).
-- **Mercedes-AMG GT 63:** GT de capó largo en plata/blanco con cristales oscuros (GLB).
-- **Deportivos procedurales:** Skyline GT-R R34, Supra MK4, Porsche 911 GT3 RS, BMW M3 GTR E46, RX-7 FD y Viper GTS usan la carrocería procedural de superauto (branquias, difusor, alerón y faros/pilotos emisivos) con librea y colores propios de cada categoría; mismo lenguaje low-poly que F1/NASCAR.
-- **F1:** monoplaza muy bajo con alerón delantero y trasero anchos, ruedas expuestas y librea cian.
-- **NASCAR:** stock car alto y robusto, parrilla delantera, franjas y librea amarilla/azul.
-- **MotoGP:** moto estrecha con piloto inclinado, carenado lateral y frontal, colín, cúpula con brillos, franjas cian y ruedas finas; inclinación visible (hasta 0,52 rad).
-- **Luces de vehículo:** faros delanteros emisivos, luz de freno trasera que aumenta al frenar/desacelerar y se encienden de noche o con lluvia; los rivales conservan su silueta y color propio.
-- **Rivales:** librea en su color propio con número y casco visible; se distinguen por color a distancia media.
-- **Escala:** vehículos de ~1,2–2 m de alto (moto ~1,5 m con piloto) y ~3,8–4,8 m de largo; ruedas de radio ~0,35–0,45 m.
+- **Lamborghini Huracán STO:** superauto bajo y ancho con capó en cuña, cabina retrasada, branquias laterales, alerón alto y ruedas de llanta de 10 radios (GLB).
+- **Mustang Dark Horse:** cupé musculoso de capó abombado, parrilla ancha, branquias, escapes dobles y alerón bajo (GLB).
+- **Mercedes-AMG GT 63:** GT de capó largo y perfil fluido con parrilla de láminas y cristales oscuros (GLB).
+- **Skyline GT-R R34, Supra MK4, Porsche 911 GT3 RS, BMW M3 GTR E46, RX-7 FD y Viper GTS:** GLB propios con carrocería suavizada por loft, cabina de cristal, huecos de rueda, faros/pilotos y rasgos diferenciados (alerón alto o bajo, branquias, capó, parrilla, pilotos redondos o en barra) en el color de su categoría.
+- **F1:** monoplaza con monocasco y morro en cuña, pontones con tomas de radiador, cockpit abierto con casco y halo, airbox con toma y aleta dorsal, alerón delantero y trasero multi-elemento con flap DRS y endplates, suspensiones de brazos, discos/pinzas, retrovisores y luz de lluvia trasera (GLB).
+- **NASCAR:** stock car con carrocería loft, cabina con techo pintado, splitter, parrilla de barras, faros y pilotos, branquias, escapes laterales, spoiler trasero con aletas y panel del número de carreras sobre el techo (GLB + panel procedural en Babylon).
+- **MotoGP:** moto deportiva tipo "ninja" con carenado en cuña, quilla negra, branquias, winglets dobles, faros LED, cúpula curva, depósito, cola, escape lateral, horquilla invertida dorada, basculante, amortiguador con muelle dorado, cadena/corona, discos/pinzas y piloto en cuero con casco, visor y alerón; inclinación completa en curva (hasta 0,52 rad) y caída (GLB).
+- **Ruedas:** neumático de perfil redondeado (toro) y llanta metálica de 10 radios con buje; 2 mallas por rueda (goma y llanta) creadas en Babylon para girar y dirigir.
+- **Luces de vehículo:** los materiales `Faro` y `Piloto` del GLB se sustituyen por los emisivos dinámicos del juego: faros blancos que se encienden de noche o con lluvia y luz de freno roja que aumenta al frenar/desacelerar.
+- **Rivales:** se repintan `Carroceria` y `Secundario` con el color propio de cada rival; en NASCAR cada rival conserva además su número sobre el techo.
+- **Escala:** autos de calle ~4,4–4,8 m de largo y 1,16–1,38 m de alto; F1 ~4,7 m × 0,95 m; NASCAR ~4,9 m × 1,25 m; moto ~2,05 m × ~1,4 m con piloto; ruedas de radio 0,34–0,44 m.
 - **Cabina 1.ª persona (auto):** salpicadero, moldura, capucha, pantalla central, rejillas, volante con columna que gira con la dirección, panel digital y cristal con gotas; fondo oscuro que no deja ver el modelo propio (oculto al entrar en cabina).
 - **Cabina 1.ª persona (moto):** cúpula trapezoidal con brillos y gotas, base de cúpula, carenado frontal, marcador, franjas cian, manillar/puños y panel digital.
 - **Móvil:** en vertical el FOV sube a 1,02 rad; el HUD se estrecha en vertical para no tapar el botón de pausa; botones táctiles ≥ 48 px CSS.
 
 ## 5. Especificaciones técnicas
-- **3D:** carrocerías GLB propias de Blender para Lamborghini, Mustang y Mercedes (`public/assets/modelos/`, ~411 KB), seis deportivos procedurales adicionales y mallas procedurales con `MeshBuilder` para F1, NASCAR, MotoGP, rivales, cabina 1.ª persona (33 mallas en auto / 40 en moto), entorno, skyline nocturno, farolas, vallas y ciclo día/noche. Sin huesos ni animación esqueletal: ruedas, inclinación, cabeceo, volante y llamas se animan por código.
-- **Materiales:** pintura PBR con clearcoat, cristales y llantas PBR, y `EquiRectangularCubeTexture` procedural como entorno de reflejos. `StandardMaterial` con `DynamicTexture` procedurales para asfalto, bordillos, meta, cielo (atardecer y noche), ventanas, humo, chispas, rocío, lluvia, cristal, gotas, panel digital, luz de suelo y cartel de salida; emisivos para neón, luces de vehículos, farolas y balizas. Sin HDR externo.
-- **Presupuesto de mallas:** ~245 mallas activas en carrera móvil (medido en horizontal 844×390) antes de detalles; los detalles del entorno se fusionan por grupos (skyline, farolas, vallas) y las partículas de lluvia/rocío/chispas se añaden como sistemas acotados; sin límite de triángulos medido todavía (anotado en `PENDIENTES.md`).
+- **3D:** 12 carrocerías GLB propias generadas con Blender 5.3 (`public/assets/modelos/*.glb`, 4,16 MB en total; ver `ASSETS_LICENCIAS.md`) y respaldo procedural en `ModelosAutos.ts`/`ModeloMotoGP.ts`. El entorno, la cabina 1.ª persona (33 mallas en auto / 40 en moto), el clima y los VFX son procedurales con `MeshBuilder`. Sin huesos ni animación esqueletal: ruedas, inclinación, cabeceo, volante y llamas se animan por código.
+- **Materiales:** pintura PBR con clearcoat (los GLB se repintan por vehículo), cristales y llantas PBR, y `EquiRectangularCubeTexture` procedural como entorno de reflejos. `StandardMaterial` con `DynamicTexture` procedurales para asfalto, bordillos, meta, cielo (atardecer y noche), ventanas, humo, chispas, rocío, lluvia, cristal, gotas, panel digital, luz de suelo, número NASCAR y cartel de salida; emisivos para neón, luces de vehículos, farolas y balizas. Sin HDR externo.
+- **Presupuesto de mallas:** cada vehículo GLB ocupa 23–26 mallas hijas (carrocería + 8 mallas de ruedas + 2 llamas de nitro); 6 vehículos en pista ≈ 140–156 mallas. Los detalles del entorno se fusionan por grupos (skyline, farolas, vallas) y las partículas de lluvia/rocío/chispas se añaden como sistemas acotados.
+- **Antialias:** FXAA en calidad `medio`; MSAA 4× del pipeline solo en `alto` para no bajar de 60 FPS en GPU integrada (ver `09_VFX_SHADERS.md` y `10_OPTIMIZACION.md`).
 - **2D:** toda la interfaz es `@babylonjs/gui` (texto y rectángulos redondeados); sin sprites externos. Favicon SVG embebido como data URI.
 
 ## 6. Orden de producción
 | Prioridad | Asset | Tipo | Estado |
 |---|---|---|---|
 | 1 | Circuito (asfalto, bordillos, meta) | Malla + texturas procedurales | Hecho |
-| 2 | Catálogo de 12 vehículos (9 autos de calle, F1, NASCAR, MotoGP) y rivales | 3 GLB de Blender + mallas procedurales | Hecho |
+| 2 | Catálogo de 12 vehículos (9 autos de calle, F1, NASCAR, MotoGP) y rivales | 12 GLB propios de Blender + respaldo procedural | Hecho (0.3.0) |
 | 3 | Entorno (cielo día/noche, luces, sombras, puerta, gradas, skyline, vegetación) | Mallas + texturas procedurales | Hecho |
 | 4 | Detalles de entorno: skyline nocturno, farolas, balizas, vallas y charcos de luz | Mallas fusionadas + texturas procedurales | Hecho |
 | 5 | Clima: ciclo día/noche, lluvia, niebla y asfalto mojado | Luces + partículas + texturas | Hecho |
@@ -79,7 +80,7 @@ Arcade de carreras luminoso y saturado, con atardecer de neón, siluetas limpias
 | 7 | Menú con expositor, anillo de neón y `GlowLayer` | Escena 3D | Hecho |
 | 8 | HUD, controles táctiles y botones CÁM/NOCHE/LLUVIA | GUI Babylon | Hecho |
 | 9 | Humo, llamas, rocío, chispas, sacudida y caída de moto | Partículas + cámara + física | Hecho |
-| 10 | Ampliar GLB a los 6 deportivos procedurales, F1, NASCAR y MotoGP | Blender | Pendiente / opcional |
+| 10 | GLB para los 6 deportivos, F1, NASCAR y MotoGP; ruedas de 10 radios | Blender + Babylon | Hecho (0.3.0) |
 
 ## 7. Prompts de concept art
 - **Menú (key art):** "Arcade racing game main menu, low sleek hypercar on a glowing circular neon platform, sunset gradient sky from deep blue to orange, silhouetted city skyline with lit windows, bold yellow title APEX RUSH, saturated colors, stylized 3D render, wide shot".

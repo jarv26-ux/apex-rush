@@ -2,8 +2,8 @@
  * Piezas y materiales compartidos por todos los modelos de vehículo.
  * Convención local: +Z es hacia delante, +X a la derecha, +Y arriba; el origen está en el suelo.
  */
-import { Color3, MeshBuilder, PBRMaterial, StandardMaterial, TransformNode } from "@babylonjs/core";
-import type { Material, Mesh, Scene } from "@babylonjs/core";
+import { Color3, Mesh, MeshBuilder, PBRMaterial, StandardMaterial, TransformNode } from "@babylonjs/core";
+import type { Material, Scene } from "@babylonjs/core";
 
 export interface MaterialesVehiculo {
   carroceria: PBRMaterial;
@@ -142,7 +142,12 @@ export function cilindro(
   return m;
 }
 
-/** Rueda con pivote de dirección y nodo interno para el giro de rodadura. */
+/**
+ * Rueda con pivote de dirección y nodo interno para el giro de rodadura.
+ * Se construye con neumático de perfil redondeado (toro), barril oscuro, diez radios
+ * metálicos y buje. Para ahorrar draw calls se fusionan en dos mallas por rueda:
+ * goma (neumático + barril, material negro) y llanta (radios + buje, material metálico).
+ */
 export function crearRueda(
   nombre: string,
   x: number,
@@ -158,16 +163,63 @@ export function crearRueda(
   pivote.position.set(x, radio, z);
   const giro = new TransformNode(nombre + "Giro", scene);
   giro.parent = pivote;
-  const neumatico = MeshBuilder.CreateCylinder(nombre + "Neumatico", { height: ancho, diameter: radio * 2, tessellation: 14 }, scene);
-  neumatico.rotation.z = Math.PI / 2;
-  neumatico.material = mat.negro;
-  neumatico.parent = giro;
-  neumatico.isPickable = false;
-  const rin = MeshBuilder.CreateCylinder(nombre + "Rin", { height: ancho + 0.03, diameter: radio * 1.15, tessellation: 10 }, scene);
-  rin.rotation.z = Math.PI / 2;
-  rin.material = mat.llanta;
-  rin.parent = giro;
-  rin.isPickable = false;
+  const ejeX = Math.PI / 2;
+
+  // Neumático: toro ensanchado a lo ancho de la rueda (hombros redondeados).
+  const grosor = Math.min(ancho * 0.42, radio * 0.36);
+  const neumatico = MeshBuilder.CreateTorus(
+    nombre + "Neumatico",
+    { diameter: (radio - grosor * 0.5) * 2, thickness: grosor, tessellation: 28 },
+    scene,
+  );
+  neumatico.rotation.z = ejeX;
+  neumatico.scaling.z = ancho / grosor;
+
+  const rinRadio = radio - grosor + 0.008;
+
+  // Barril oscuro (fondo de la llanta).
+  const barril = MeshBuilder.CreateCylinder(
+    nombre + "Llanta",
+    { height: ancho * 0.58, diameter: rinRadio * 2, tessellation: 24 },
+    scene,
+  );
+  barril.rotation.z = ejeX;
+
+  // Goma: neumático + barril en una sola malla (ambos usan el material negro).
+  for (const m of [neumatico, barril]) m.computeWorldMatrix(true);
+  const goma = Mesh.MergeMeshes([neumatico, barril], true, true, undefined, false, false);
+  if (goma) {
+    goma.name = nombre + "Goma";
+    goma.material = mat.negro;
+    goma.parent = giro;
+    goma.isPickable = false;
+  }
+
+  // Llanta: cinco barras pasantes giradas 36° (diez radios) y buje, en una malla metálica.
+  const barras = Array.from({ length: 5 }, (_, k) => {
+    const barra = MeshBuilder.CreateBox(
+      nombre + "Radio" + k,
+      { width: ancho * 0.62, height: rinRadio * 1.96, depth: Math.max(0.028, rinRadio * 0.17) },
+      scene,
+    );
+    barra.rotation.x = (k * Math.PI) / 5;
+    return barra;
+  });
+  const buje = MeshBuilder.CreateCylinder(
+    nombre + "Buje",
+    { height: ancho * 0.86, diameter: rinRadio * 0.42, tessellation: 18 },
+    scene,
+  );
+  buje.rotation.z = ejeX;
+  const piezasLlanta = [...barras, buje];
+  for (const m of piezasLlanta) m.computeWorldMatrix(true);
+  const radios = Mesh.MergeMeshes(piezasLlanta, true, true, undefined, false, false);
+  if (radios) {
+    radios.name = nombre + "Radios";
+    radios.material = mat.llanta;
+    radios.parent = giro;
+    radios.isPickable = false;
+  }
   return { pivote, giro, radio };
 }
 

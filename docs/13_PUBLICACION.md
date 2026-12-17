@@ -1,6 +1,6 @@
 # 13 · Publicación
 
-> **Estado: publicado (0.2.0)** · Responsable: @release · Actualizado: 2026-12-17
+> **Estado: publicado (0.3.0)** · Responsable: @release · Actualizado: 2026-12-17
 
 ## 1. URL pública
 | Campo | Valor |
@@ -11,7 +11,7 @@
 | Rama de código fuente | `main` |
 | Rama publicada (sitio) | `gh-pages` (huérfana, solo contenido de `dist/`) |
 | Protocolo | HTTPS (forzado por GitHub Pages) |
-| Versión publicada | `0.2.0` (2026-12-17; fases 1–6 visuales, clima día/noche/lluvia, cabina 1.ª persona y choques con caída) |
+| Versión publicada | `0.3.0` (2026-12-17; 12 vehículos con GLB propios de Blender, ruedas fusionadas y MSAA solo en `alto`) |
 | Alcance | PC (teclado) y móvil (táctil, vertical y horizontal), navegador |
 
 ## 2. Infraestructura
@@ -60,7 +60,7 @@ Tras el push, GitHub Pages reconstruye el sitio automáticamente en 1–5 minuto
 ## 4. Límites de GitHub Pages (plan gratuito)
 | Límite | Valor | Impacto en APEX RUSH |
 |---|---|---|
-| Tamaño recomendado del sitio publicado | ≤ 1 GB | El sitio pesa ~8,9 MB (bundle principal 8,34 MB + GLB ~0,41 MB + estáticos) |
+| Tamaño recomendado del sitio publicado | ≤ 1 GB | El sitio pesa ~12,6 MB (bundle principal 8,34 MB + GLB 4,16 MB + estáticos) |
 | Tráfico mensual (límite blando) | 100 GB/mes | Un bundle de 8,34 MB permite ~12 000 cargas/mes; vigilar si se difunde |
 | Builds por hora (límite blando) | 10 | Suficiente para publicaciones manuales |
 | Tamaño por archivo | ≤ 100 MB | El mayor es `assets/index-*.js` (~8,34 MB) |

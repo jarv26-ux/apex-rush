@@ -35,6 +35,9 @@ export function aplicarCalidad(
 
   const pipeline = new DefaultRenderingPipeline("pipeline", false, scene, camaras);
   pipeline.fxaaEnabled = true;
+  // MSAA del pipeline: FXAA ya suaviza en medio/bajo coste; en alto se suma 4x MSAA.
+  // En presets medios se deja en 1 muestra para no bajar de 60 FPS en GPU integrada.
+  pipeline.samples = calidad === "alto" ? 4 : 1;
 
   pipeline.bloomEnabled = true;
   pipeline.bloomThreshold = calidad === "alto" ? 0.72 : 0.8;

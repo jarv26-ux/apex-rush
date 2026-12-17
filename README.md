@@ -2,7 +2,7 @@
 
 ## Jugar ahora
 
-**APEX RUSH 0.2.0:** https://jarv26-ux.github.io/apex-rush/ (PC y móvil, HTTPS, sin instalación)
+**APEX RUSH 0.3.0:** https://jarv26-ux.github.io/apex-rush/ (PC y móvil, HTTPS, sin instalación)
 
 Proyecto OpenCode con **18 agentes** (1 Director + 17 especialistas) que desarrollan un
 videojuego en **Babylon.js + TypeScript + Vite**, comunicándose solo por archivos en `docs/`.
