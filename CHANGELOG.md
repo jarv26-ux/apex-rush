@@ -3,6 +3,22 @@
 Todos los cambios relevantes de APEX RUSH se documentan en este archivo.
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y versionado `MAYOR.MENOR.PARCHE`.
 
+## [0.4.0] - 2026-12-18
+
+Acabado de vehículos: ruedas rediseñadas, pintura a dos tonos con más contraste y libreas/calcomanías de estilo NASCAR alusivas a cada marca (sin logotipos registrados). Sin cambios en mecánicas, pista, modos, controles, menú, audio ni guardado.
+
+### Añadido
+- **Libreas procedurales** (`src/graphics/Calcomanias.ts`): `aplicarLibrea` por categoría con números de carrera, franjas deportivas y patrocinadores genéricos (APEX, NITRO, TURBO, GP, VELOCIDAD, RUSH) en capó, puertas, laterales, morro, carenado y techo; se aplica al jugador y a los 5 rivales (colores y números propios de `categorias.json` y `rivales.json`).
+- Material de goma `mat.goma` y rueda realista en `src/graphics/Rueda.ts` (`crearRueda`): neumático torneado con `CreateLathe` (banda plana, hombros y flancos), barril interior oscuro, 10 radios en 5 pares, buje, tapa y aros; 2 mallas fusionadas por rueda.
+
+### Cambiado
+- **Pintura a dos tonos:** `carroceria` y `secundario` bajan el metalizado (0,08/0,14) y suben el barniz (clearcoat 0,9/0,75) para que el color no se lave con el entorno; `Secundario` deja de ser un detalle oscuro y se usa como segundo color visible.
+- **Ruedas:** saneado el perfil y el barril; se mantiene el pivote de dirección y el giro de rodadura.
+- Versión del proyecto a `0.4.0`.
+
+### Pruebas
+- `npx tsc --noEmit`, `npm run build` y `npx vitest run`: OK (9 archivos, 60 pruebas).
+
 ## [0.3.0] - 2026-12-17
 
 Actualización de modelos de vehículos: los 12 vehículos usan carrocerías GLB propias modeladas en Blender, con superficie suavizada, ruedas más realistas y luces emisivas del juego. Sin cambios en mecánicas, pista, modos, controles, menú, audio ni guardado.

@@ -11,6 +11,7 @@ import { crearLlamas, crearMateriales, crearRueda } from "./PiezasVehiculo";
 import type { MaterialesVehiculo, Rueda } from "./PiezasVehiculo";
 import type { ModeloVehiculo } from "./ModelosVehiculo";
 import { crearPanelNumero } from "./ModelosAutos";
+import { aplicarLibrea } from "./Calcomanias";
 
 interface RuedaGLB {
   nombre: string;
@@ -250,6 +251,8 @@ export async function cargarModeloVehiculoGLB(
     const materiales: MaterialesVehiculo = crearMateriales(scene, color, colorSecundario);
     pintarMateriales(root, color, colorSecundario, materiales);
     if (tipo === "nascar" && numero) crearPanelNumero(scene, root, numero);
+    // Librea: colores combinados y calcomanías alusivas (sin logotipos reales).
+    aplicarLibrea(tipo, { color, colorSecundario }, root, scene, materiales, numero);
 
     const ruedas: Rueda[] = spec.ruedas.map((r) =>
       crearRueda(r.nombre, r.x, r.z, r.radio, r.ancho, scene, root, materiales),

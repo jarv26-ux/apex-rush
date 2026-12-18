@@ -7,6 +7,7 @@ import type { MaterialesVehiculo, ResultadoModelo, Rueda } from "./PiezasVehicul
 import { crearMateriales } from "./PiezasVehiculo";
 import { construirF1, construirHipercar, construirMercedes, construirMustang, construirNascar } from "./ModelosAutos";
 import { construirMotoGP } from "./ModeloMotoGP";
+import { aplicarLibrea } from "./Calcomanias";
 
 export interface OpcionesModeloVehiculo {
   tipo: string; // lamborghini | mustang | mercedes | f1 | nascar | motogp
@@ -58,5 +59,14 @@ export function crearModeloVehiculo(scene: Scene, opciones: OpcionesModeloVehicu
       alturaFoco = 0.95;
       break;
   }
+  // Librea procedimental: colores combinados + calcomanías alusivas (sin logotipos reales).
+  aplicarLibrea(
+    opciones.tipo,
+    { color: opciones.color, colorSecundario: opciones.colorSecundario },
+    root,
+    scene,
+    materiales,
+    opciones.numero,
+  );
   return { root, materiales, ...resultado, alturaFoco };
 }
