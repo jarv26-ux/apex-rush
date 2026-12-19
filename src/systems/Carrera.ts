@@ -57,6 +57,8 @@ export interface OpcionesCarrera {
   vueltas: number;
   rivales: number;
   separacionSalida: number;
+  /** En duelo ambos pilotos salen a la misma altura en carriles distintos. */
+  carrilOnline?: number;
   recordPrevioMs?: number | null;
   /** Categorías de los rivales, una por coche/moto (modo mixto). Si falta, todos usan la del jugador. */
   rivalesCategorias?: Categoria[];
@@ -95,7 +97,7 @@ export class Carrera {
     // Jugador: última fila de la parrilla (siempre sale último).
     const filaJugador = opciones.rivales;
     const progresoJugador = -(0.5 + filaJugador) * opciones.separacionSalida;
-    const lateralJugador = filaJugador % 2 === 0 ? -3 : 3;
+    const lateralJugador = (opciones.carrilOnline ?? filaJugador) % 2 === 0 ? -3 : 3;
     const inicio = pista.posicionEn(progresoJugador);
     this.estadoJugador = crearEstadoVehiculo(
       inicio.x + inicio.rx * lateralJugador,
@@ -164,14 +166,14 @@ export class Carrera {
   }
 
   /** Avanza la carrera un paso dt con la entrada del jugador. Devuelve los eventos ocurridos. */
-  paso(dtBruto: number, entrada: EntradaConduccion): EventoCarrera[] {
+  paso(dtBruto: number, entrada: EntradaConduccion, cuentaOnline?: number): EventoCarrera[] {
     const eventos: EventoCarrera[] = [];
     const dt = limitar(dtBruto, 0, 0.05);
     if (this.fase === "terminada" || dt <= 0) return eventos;
 
     // Cuenta atrás: 3, 2, 1 y salida.
     if (this.fase === "cuenta") {
-      this.tiempoCuenta -= dt;
+      this.tiempoCuenta = cuentaOnline ?? this.tiempoCuenta - dt;
       if (this.tiempoCuenta <= 0) {
         this.tiempoCuenta = 0;
         this.fase = "corriendo";

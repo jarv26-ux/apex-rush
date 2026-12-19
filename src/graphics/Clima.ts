@@ -146,12 +146,12 @@ export class ClimaEntorno {
   }
 
   /** Avanza transiciones y el ciclo automático día/noche (cada 60 s). */
-  actualizar(dtBruto: number, vista: VistaClima | null): void {
+  actualizar(dtBruto: number, vista: VistaClima | null, relojCompartido = false): void {
     const dt = limitar(dtBruto, 0, 0.05);
     if (dt > 0) {
       this.tiempo += dt;
       this.relojCiclo += dt;
-      if (this.relojCiclo >= SEGUNDOS_CICLO_DIA_NOCHE) {
+      if (!relojCompartido && this.relojCiclo >= SEGUNDOS_CICLO_DIA_NOCHE) {
         this.relojCiclo = 0;
         this.alternarNoche();
       }

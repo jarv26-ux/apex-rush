@@ -93,6 +93,7 @@ export class Hud {
     private readonly adt: AdvancedDynamicTexture,
     acciones: AccionesHud,
     modo = "carrera",
+    enLinea = false,
   ) {
     this.esDerrape = modo === "derrape";
     const e = escalaUI();
@@ -195,12 +196,12 @@ export class Hud {
     this.overlayPausa = this.crearOverlay("hudOverlayPausa", 20);
     const pilaPausa = this.crearPila("hudPilaPausa", 300 * e, 340 * e, 14 * e);
     this.overlayPausa.addControl(pilaPausa);
-    const tituloPausa = crearTexto("hudTituloPausa", t("hud.pausa"), 58 * e, ACENTO);
+    const tituloPausa = crearTexto("hudTituloPausa", enLinea ? "La carrera sigue" : t("hud.pausa"), (enLinea ? 36 : 58) * e, ACENTO);
     tituloPausa.width = "100%";
     tituloPausa.height = `${px(78 * e)}px`;
     pilaPausa.addControl(tituloPausa);
     pilaPausa.addControl(this.botonPila("hudBtnReanudar", t("hud.reanudar"), 60 * e, 24 * e, ACENTO, "#10131c", acciones.alReanudar));
-    pilaPausa.addControl(this.botonPila("hudBtnReiniciar", t("hud.reiniciar"), 60 * e, 22 * e, FONDO_BOTON, TEXTO, acciones.alReiniciar));
+    if (!enLinea) pilaPausa.addControl(this.botonPila("hudBtnReiniciar", t("hud.reiniciar"), 60 * e, 22 * e, FONDO_BOTON, TEXTO, acciones.alReiniciar));
     pilaPausa.addControl(this.botonPila("hudBtnMenu", t("hud.menu"), 60 * e, 22 * e, FONDO_BOTON, TEXTO, acciones.alMenu));
 
     // Overlay de fin de carrera o de prueba de derrape.
@@ -232,10 +233,10 @@ export class Hud {
     bReiniciar.verticalAlignment = ALIN.MEDIO;
     bReiniciar.left = "0px";
     bReiniciar.onPointerClickObservable.add(() => acciones.alReiniciar());
-    filaBotones.addControl(bReiniciar);
+    if (!enLinea) filaBotones.addControl(bReiniciar);
 
     const bMenu = crearBoton("hudFinMenu", t("hud.menu"), 10, 60 * e, 20 * e, FONDO_BOTON, TEXTO);
-    bMenu.width = "48%";
+    bMenu.width = enLinea ? "100%" : "48%";
     bMenu.height = "100%";
     bMenu.horizontalAlignment = ALIN.DER;
     bMenu.verticalAlignment = ALIN.MEDIO;

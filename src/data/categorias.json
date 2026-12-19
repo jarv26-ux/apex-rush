@@ -203,6 +203,57 @@
       "giro": 1.18,
       "nitroMultiplicador": 1.18,
       "inclinacionMax": 0.52
+    },
+    {
+      "id": "vectra",
+      "nombre": "Vectra R1000",
+      "marca": "Apex",
+      "modelo": "R1000",
+      "anio": 2026,
+      "tipo": "moto",
+      "color": "#a71a31",
+      "colorSecundario": "#e6c489",
+      "velocidadMax": 100,
+      "aceleracion": 35,
+      "frenada": 49,
+      "agarre": 0.98,
+      "giro": 1.12,
+      "nitroMultiplicador": 1.21,
+      "inclinacionMax": 0.64
+    },
+    {
+      "id": "pulso",
+      "nombre": "Pulso S900",
+      "marca": "Apex",
+      "modelo": "S900",
+      "anio": 2026,
+      "tipo": "moto",
+      "color": "#00aa91",
+      "colorSecundario": "#28313a",
+      "velocidadMax": 89,
+      "aceleracion": 36,
+      "frenada": 46,
+      "agarre": 0.97,
+      "giro": 1.2,
+      "nitroMultiplicador": 1.19,
+      "inclinacionMax": 0.57
+    },
+    {
+      "id": "cumbre",
+      "nombre": "Cumbre Rally 850",
+      "marca": "Apex",
+      "modelo": "Rally 850",
+      "anio": 2026,
+      "tipo": "moto",
+      "color": "#e26916",
+      "colorSecundario": "#e5d6be",
+      "velocidadMax": 81,
+      "aceleracion": 29,
+      "frenada": 43,
+      "agarre": 1.04,
+      "giro": 1.04,
+      "nitroMultiplicador": 1.2,
+      "inclinacionMax": 0.5
     }
   ]
 }

@@ -23,6 +23,7 @@ import { crearDetallesEntorno } from "./EntornoDetalles";
 import { crearEntornoReflejos } from "./Reflejos";
 import { contextoTexto, crearTexturaCielo } from "./Texturas";
 import { crearVegetacion } from "./Vegetacion";
+import { crearHorizonte, crearTexturaPradera } from "./PaisajeApex";
 
 export interface EntornoCarrera {
   luzDireccional: DirectionalLight;
@@ -95,7 +96,8 @@ export function crearEntorno(scene: Scene, pista: Pista, esMovil: boolean): Ento
   const suelo = MeshBuilder.CreateGround("suelo", { width: 3000, height: 3000, subdivisions: 1 }, scene);
   suelo.position.y = -0.04;
   const matSuelo = new StandardMaterial("matSuelo", scene);
-  matSuelo.diffuseColor = Color3.FromHexString("#215436");
+  matSuelo.diffuseColor = Color3.FromHexString("#b0bbaa");
+  matSuelo.diffuseTexture = crearTexturaPradera(scene);
   matSuelo.specularColor = new Color3(0.02, 0.03, 0.02);
   suelo.material = matSuelo;
   suelo.receiveShadows = true;
@@ -200,6 +202,7 @@ export function crearEntorno(scene: Scene, pista: Pista, esMovil: boolean): Ento
   const extra = crearDetallesEntorno(scene, pista, rnd, esMovil);
 
   crearVegetacion(scene, pista, esMovil);
+  crearHorizonte(scene, pista, esMovil);
 
   // Clima: ciclo día/noche, lluvia y reflejos del asfalto mojado sobre lo ya creado.
   const clima = new ClimaEntorno({

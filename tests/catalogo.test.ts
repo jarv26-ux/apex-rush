@@ -12,7 +12,7 @@ import { PruebaDerrape } from "../src/systems/Derrape";
 import es from "../src/i18n/es.json";
 
 describe("Catálogo", () => {
-  it("incluye los doce vehículos del juego en el orden del menú", () => {
+  it("incluye los quince vehículos del juego en el orden del menú", () => {
     const ids = CATEGORIAS.map((c) => c.id);
     expect(ids).toEqual([
       "lamborghini",
@@ -27,6 +27,9 @@ describe("Catálogo", () => {
       "f1",
       "nascar",
       "motogp",
+      "vectra",
+      "pulso",
+      "cumbre",
     ]);
   });
 
@@ -88,8 +91,8 @@ describe("Catálogo", () => {
         expect(parrilla.some((c) => c.tipo === "moto")).toBe(true);
         expect(parrilla[1].tipo).toBe("moto");
       } else {
-        // Con moto propia, los rivales disponibles son todos autos.
-        expect(parrilla.every((c) => c.tipo === "auto")).toBe(true);
+        // Las demás motos también alternan en parrilla mixta.
+        expect(parrilla[1].tipo).toBe("moto");
       }
     }
     // Es dinámica: cicla sin repetir la propia y sin duplicados mientras haya disponibles.

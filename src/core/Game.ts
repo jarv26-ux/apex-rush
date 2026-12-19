@@ -8,6 +8,8 @@ import { AudioManager } from "../audio/AudioManager";
 import configJson from "../data/config.json";
 import { MenuScene } from "../scenes/MenuScene";
 import { RaceScene } from "../scenes/RaceScene";
+import { MenuSalas } from "../online/MenuSalas";
+import type { SalaActiva } from "../online/Salas";
 import { Entrada } from "./Entrada";
 import { Guardado } from "./Guardado";
 import type { ServiciosJuego } from "./Servicios";
@@ -23,6 +25,8 @@ export class Game {
   private readonly servicios: ServiciosJuego;
   private readonly esMovil: boolean;
   private controlador: Controlador | null = null;
+  private menuSalas: MenuSalas | null = null;
+  private carreraOnline: SalaActiva | null = null;
   private categoriaActual = "lamborghini";
   private modoActual = "carrera";
   private destruido = false;
@@ -104,6 +108,10 @@ export class Game {
   }
 
   private liberarEscena(): void {
+    this.menuSalas?.dispose();
+    this.menuSalas = null;
+    this.carreraOnline?.salir();
+    this.carreraOnline = null;
     const anterior = this.controlador;
     this.controlador = null;
     anterior?.dispose();
@@ -112,11 +120,15 @@ export class Game {
   private montarMenu(): void {
     this.liberarEscena();
     this.controlador = new MenuScene(this.servicios, this.categoriaActual, this.modoActual);
+    this.menuSalas = new MenuSalas(this.contenedor, () => this.categoriaActual, sala => {
+      this.programar(() => this.montarCarrera(sala.propia?.vehiculo ?? this.categoriaActual, "carrera", sala));
+    });
   }
 
-  private montarCarrera(categoriaId: string, modoId: string): void {
+  private montarCarrera(categoriaId: string, modoId: string, sala?: SalaActiva): void {
     this.liberarEscena();
-    this.controlador = new RaceScene(this.servicios, categoriaId, modoId);
+    this.carreraOnline = sala ?? null;
+    this.controlador = new RaceScene(this.servicios, categoriaId, modoId, sala);
   }
 
   /** Escena actualmente montada (útil para depuración). */

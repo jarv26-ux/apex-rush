@@ -89,5 +89,8 @@
   "touch.pausa": "II",
   "touch.camara": "CÁM",
   "touch.noche": "NOCHE",
-  "touch.lluvia": "LLUVIA"
+  "touch.lluvia": "LLUVIA",
+  "cat.vectra.desc": "Superbike rápida en recta y estable al frenar.",
+  "cat.pulso.desc": "Naked ligera para curvas enlazadas.",
+  "cat.cumbre.desc": "Moto de rally alta, estable y progresiva."
 }

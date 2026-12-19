@@ -7,7 +7,7 @@ import type { DefaultRenderingPipeline } from "@babylonjs/core";
 import { AdvancedDynamicTexture } from "@babylonjs/gui";
 import { esDispositivoTactil } from "../core/Entrada";
 import type { Entrada } from "../core/Entrada";
-import { diferenciaAngular, formatearPuntos, formatearTiempo, limitar } from "../core/Formato";
+import { diferenciaAngular, interpolarAngulo, formatearPuntos, formatearTiempo, limitar } from "../core/Formato";
 import type { ServiciosJuego } from "../core/Servicios";
 import { aplicarCalidad, calidadPorDefecto } from "../graphics/Calidad";
 import { crearEntorno } from "../graphics/Entorno";
@@ -15,6 +15,7 @@ import type { EntornoCarrera } from "../graphics/Entorno";
 import { cargarModeloVehiculoGLB } from "../graphics/ModelosGLB";
 import { crearMallasPista } from "../graphics/PistaMalla";
 import { t } from "../i18n";
+import type { Pose, SalaActiva } from "../online/Salas";
 import {
   CamaraPersecucion,
   CamaraPrimeraPersona,
@@ -70,8 +71,12 @@ export class RaceScene {
   private fueraAnterior = false;
   private usarPrimeraPersona = false;
   private lucesAltas: boolean | null = null;
+  private remoto: VehiculoVisual | null = null;
+  private poseRemota: Pose | null = null;
+  private ultimoEstadoRed = "";
+  private resultadoOnline: ResultadoCarrera | null = null;
 
-  constructor(private readonly servicios: ServiciosJuego, categoriaId: string, modoId = "carrera") {
+  constructor(private readonly servicios: ServiciosJuego, categoriaId: string, modoId = "carrera", private readonly enLinea?: SalaActiva) {
     this.categoria = obtenerCategoria(categoriaId);
     this.modo = obtenerModo(modoId);
     const esDerrape = this.modo.id === "derrape";
@@ -94,7 +99,7 @@ export class RaceScene {
     this.pipeline = aplicarCalidad(scene, [this.camara.camara, this.camaraPrimeraPersona.camara], calidad);
 
     // Lógica de la partida (pura, sin Babylon): carrera, mixto o prueba de derrape.
-    const rivales = esDerrape ? 0 : Math.min(this.modo.rivales, RIVALES.nombres.length);
+    const rivales = esDerrape || enLinea ? 0 : Math.min(this.modo.rivales, RIVALES.nombres.length);
     this.recordInicial = esDerrape ? null : servicios.guardado.obtenerMejorVuelta(this.categoria.id);
     this.carrera = new Carrera({
       pista: this.pista,
@@ -103,6 +108,7 @@ export class RaceScene {
       vueltas: esDerrape ? 99 : this.modo.vueltas,
       rivales,
       separacionSalida: CONFIG_PISTA.separacionSalida,
+      carrilOnline: enLinea?.slot,
       recordPrevioMs: this.recordInicial,
       rivalesCategorias: esMixto ? categoriasParrillaMixta(this.categoria, rivales) : undefined,
     });
@@ -120,7 +126,7 @@ export class RaceScene {
         tipo: this.categoria.id,
         color: this.categoria.color,
         colorSecundario: this.categoria.colorSecundario,
-        numero: "01",
+        numero: enLinea?.slot === 1 ? "02" : "01",
       },
       this.categoria.inclinacionMax,
     );
@@ -141,6 +147,19 @@ export class RaceScene {
       this.yawRivales.push(posicionIA(rival.estado, this.pista).yaw);
     }
 
+    if (enLinea?.rival) {
+      const rival = obtenerCategoria(enLinea.rival.vehiculo);
+      const numero = enLinea.slot === 0 ? "02" : "01";
+      const color = enLinea.slot === 0 ? "#26bdf0" : "#ff4d65";
+      this.remoto = new VehiculoVisual(scene, {
+        tipo: rival.id, color, colorSecundario: rival.colorSecundario, numero,
+      }, rival.inclinacionMax);
+      this.registrarSombras(this.remoto);
+      const inicio = this.pista.posicionEn(-0.5 * CONFIG_PISTA.separacionSalida);
+      const lateral = enLinea.slot === 0 ? 3 : -3;
+      this.poseRemota = {x:inicio.x+inicio.rx*lateral,z:inicio.z+inicio.rz*lateral,yaw:inicio.yaw,vel:0,lap:1,dist:-0.5*CONFIG_PISTA.separacionSalida,seq:0};
+      void this.reemplazarVisual(this.remoto, rival, color, numero);
+    }
     this.efectos = new Efectos(scene);
     // Mejora progresiva: las carrocerías de Blender sustituyen a las procedurales en cuanto
     // terminan de cargar. Si el GLB falta, el vehículo procedural sigue funcionando.
@@ -156,6 +175,7 @@ export class RaceScene {
         alMenu: () => this.salirAlMenu(),
       },
       this.modo.id,
+      !!enLinea,
     );
     this.controles = esDispositivoTactil()
       ? new ControlesTactiles(this.adt, servicios.entrada, () => this.pausar())
@@ -180,7 +200,7 @@ export class RaceScene {
   /** Carga las carrocerías GLB y sustituye los modelos procedurales sin bloquear la escena. */
   private async cargarModelosGLB(): Promise<void> {
     const tareas: Array<Promise<void>> = [
-      this.reemplazarVisual(this.jugador, this.categoria, this.categoria.color, "01"),
+      this.reemplazarVisual(this.jugador, this.categoria, this.categoria.color, this.enLinea?.slot === 1 ? "02" : "01"),
     ];
     for (const { rival, visual } of this.rivales) {
       tareas.push(this.reemplazarVisual(visual, rival.categoria, rival.color, rival.numero));
@@ -218,9 +238,11 @@ export class RaceScene {
       else if (!this.terminada) this.pausar();
     }
     this.procesarAjustesRapidos(entrada);
-    if (this.pausada) return;
+    this.actualizarRed();
+    if (this.pausada && !this.enLinea) return;
 
-    if (this.terminada) {
+    if (this.terminada || this.resultadoOnline) {
+      this.actualizarRivalRemoto(dt);
       this.hud.actualizar(this.datosHud(false), dt);
       return;
     }
@@ -228,11 +250,13 @@ export class RaceScene {
     // Clima antes de la física: la lluvia actual moja el asfalto de este mismo paso.
     this.actualizarClima(dt);
     const jugador = this.carrera.estadoJugador;
-    const lectura = entrada.leer();
+    const lectura = this.pausada ? entradaNeutra() : entrada.leer();
     const enCuenta = this.carrera.fase === "cuenta";
 
     // Cuenta atrás: sin física, pero el acelerador hace rugir el motor.
-    for (const evento of this.carrera.paso(dt, enCuenta ? entradaNeutra() : lectura)) {
+    const inicio = this.enLinea?.room.inicio;
+    const cuenta = inicio != null && this.enLinea ? (inicio - this.enLinea.tiempoServidor) / 1000 : undefined;
+    for (const evento of this.carrera.paso(dt, enCuenta ? entradaNeutra() : lectura, cuenta)) {
       this.procesarEvento(evento);
     }
     if (enCuenta && this.carrera.fase === "cuenta") {
@@ -291,11 +315,11 @@ export class RaceScene {
       else this.camara.reiniciar();
       aviso(t(this.usarPrimeraPersona ? "hud.camaraCabina" : "hud.camaraPersecucion"));
     }
-    if (entrada.consumirNoche()) {
+    if (entrada.consumirNoche() && !this.enLinea) {
       this.entorno.clima.alternarNoche();
       aviso(t(this.entorno.clima.esNoche ? "hud.noche" : "hud.dia"));
     }
-    if (entrada.consumirLluvia()) {
+    if (entrada.consumirLluvia() && !this.enLinea) {
       this.entorno.clima.alternarLluvia();
       aviso(t(this.entorno.clima.llueve ? "hud.lluvia" : "hud.seco"));
     }
@@ -305,12 +329,14 @@ export class RaceScene {
   private actualizarClima(dt: number): void {
     const j = this.carrera.estadoJugador;
     const clima = this.entorno.clima;
-    clima.actualizar(dt, { x: j.x, z: j.z, yaw: j.yaw, velocidad: j.velocidad });
+    if (this.enLinea) clima.fijarNoche(Math.floor(Math.max(0, this.enLinea.tiempoServidor-(this.enLinea.room.inicio ?? this.enLinea.tiempoServidor))/60000)%2===1);
+    clima.actualizar(dt, { x: j.x, z: j.z, yaw: j.yaw, velocidad: j.velocidad }, !!this.enLinea);
     this.carrera.lluvia = clima.lluvia;
     const lucesAltas = clima.esNoche || clima.llueve;
     if (lucesAltas !== this.lucesAltas) {
       this.lucesAltas = lucesAltas;
       this.jugador.setNoche(lucesAltas);
+      this.remoto?.setNoche(lucesAltas);
       for (const { visual } of this.rivales) visual.setNoche(lucesAltas);
     }
   }
@@ -350,7 +376,12 @@ export class RaceScene {
         }
         break;
       case "meta":
-        this.alTerminar(evento.resultado);
+        if (this.enLinea) {
+          this.resultadoOnline = evento.resultado;
+          this.servicios.audio.detenerMotor();
+          this.efectos.detenerEmisores();
+          this.hud.mostrarMensaje("Meta · Confirmando resultado…", EXITO, 5);
+        } else this.alTerminar(evento.resultado);
         break;
     }
   }
@@ -444,6 +475,8 @@ export class RaceScene {
       visual.animar(dt, { velocidad: pos.velocidad, giro, nitro: false, derrape: 0 });
     });
 
+    this.actualizarRivalRemoto(dt);
+
     // Humo en las ruedas traseras al derrapar o con el freno de mano.
     const velocidad = Math.abs(jugador.velocidad);
     const intensidad = velocidad > 3 ? Math.max(jugador.derrape, lectura.frenoMano && !cayendo ? 0.85 : 0) : 0;
@@ -485,8 +518,8 @@ export class RaceScene {
     const datos: DatosHud = {
       vuelta: c.vueltaActual,
       vueltasTotales: c.vueltas,
-      puesto: c.posicion,
-      total: c.rivales.length + 1,
+      puesto: this.enLinea ? ((this.enLinea.rival?.pose?.dist ?? this.poseRemota?.dist ?? -100) > c.distancia ? 2 : 1) : c.posicion,
+      total: this.enLinea ? 2 : c.rivales.length + 1,
       tiempoVueltaMs: c.tiempoVueltaMs,
       mejorVueltaMs: c.mejorVueltaMs,
       velocidadMs: c.estadoJugador.velocidad,
@@ -530,7 +563,43 @@ export class RaceScene {
   }
 
   private reiniciar(): void {
-    this.servicios.iniciarCarrera(this.categoria.id, this.modo.id);
+    if (this.enLinea) this.salirAlMenu();
+    else this.servicios.iniciarCarrera(this.categoria.id, this.modo.id);
+  }
+
+  private actualizarRed(): void {
+    const sala = this.enLinea;
+    if (!sala || this.terminada) return;
+    const j = this.carrera.estadoJugador;
+    const fin = this.resultadoOnline;
+    sala.transmitir({x:j.x,z:j.z,yaw:j.yaw,vel:j.velocidad,lap:fin?3:this.carrera.vueltaActual,
+      dist:limitar(this.carrera.distancia,-100,50000),...(fin?{fin:1}:{})});
+    const texto = sala.sinConexion ? "Reconectando con la sala…" : (!sala.rival || sala.rival.fuera) ? "El otro piloto salió de la sala." : "";
+    if (texto && texto!==this.ultimoEstadoRed) this.hud.mostrarMensaje(texto,TEXTO,4);
+    this.ultimoEstadoRed=texto;
+    const sello = sala.propia?.pose?.fin;
+    const otro = sala.rival?.pose?.fin;
+    if (fin && sello) {
+      if (this.pausada) {this.pausada=false;this.hud.mostrarPausa(false);}
+      this.alTerminar({...fin,total:2,posicion:otro && (otro<sello || (otro===sello && sala.slot===1))?2:1});
+    }
+  }
+
+  private actualizarRivalRemoto(dt: number): void {
+    const visual=this.remoto, anterior=this.poseRemota, sala=this.enLinea;
+    if (!visual || !anterior || !sala) return;
+    const rival=sala.rival;
+    visual.establecerOculto(!rival || !!rival.fuera);
+    const pos=rival?.pose;
+    if(pos){
+      const k=1-Math.exp(-12*dt);
+      const yaw=interpolarAngulo(anterior.yaw,pos.yaw,k);
+      const giro=dt>0?limitar(diferenciaAngular(yaw,anterior.yaw)/(1.2*dt),-1,1):0;
+      anterior.x+=(pos.x-anterior.x)*k; anterior.z+=(pos.z-anterior.z)*k;
+      anterior.vel+=(pos.vel-anterior.vel)*k; anterior.yaw=yaw;
+      visual.animar(dt,{velocidad:anterior.vel,giro,nitro:false,derrape:0});
+    }
+    visual.colocar(anterior.x,anterior.z,anterior.yaw);
   }
 
   private salirAlMenu(): void {

@@ -7,6 +7,7 @@ import type { Mesh, Scene, TransformNode } from "@babylonjs/core";
 import { limitar } from "../core/Formato";
 import type { ModeloVehiculo, OpcionesModeloVehiculo } from "../graphics/ModelosVehiculo";
 import { crearModeloVehiculo } from "../graphics/ModelosVehiculo";
+import { obtenerCategoria } from "./Catalogo";
 
 export interface EstadoVisualVehiculo {
   velocidad: number; // m/s con signo
@@ -39,7 +40,7 @@ export class VehiculoVisual {
 
   constructor(scene: Scene, opciones: OpcionesModeloVehiculo, inclinacionMax: number) {
     this.modelo = crearModeloVehiculo(scene, opciones);
-    this.esMoto = opciones.tipo === "motogp";
+    this.esMoto = obtenerCategoria(opciones.tipo).tipo === "moto";
     this.inclinacionMax = inclinacionMax;
     this.aplicarLuces();
   }

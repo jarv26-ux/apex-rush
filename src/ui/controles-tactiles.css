@@ -1,0 +1,82 @@
+.apex-touch {
+  --touch-gap: clamp(6px, 2.25vmin, 12px);
+  --touch-pedal: clamp(55px, 19vmin, 76px);
+  --touch-aux: clamp(44px, 13vmin, 58px);
+  --touch-bottom: calc(env(safe-area-inset-bottom, 0px) + 12px);
+  --touch-left: calc(env(safe-area-inset-left, 0px) + 12px);
+  --touch-right: calc(env(safe-area-inset-right, 0px) + 12px);
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+  font: 800 12px/1 system-ui, sans-serif;
+}
+.apex-touch[hidden] { display: none; }
+.apex-touch button {
+  appearance: none;
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  margin: 0;
+  padding: 0 3px;
+  background: rgba(8, 15, 29, .79);
+  color: #f5f9ff;
+  border: 1px solid rgba(202, 222, 255, .48);
+  border-radius: 15px;
+  font: inherit;
+  letter-spacing: .025em;
+  text-shadow: 0 1px 2px #091018;
+  cursor: pointer;
+  pointer-events: auto;
+  touch-action: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  box-shadow: inset 0 1px rgba(255, 255, 255, .12), 0 2px 9px rgba(0, 0, 0, .24);
+}
+.apex-touch button[data-activo], .apex-touch button:active {
+  border-color: #fff;
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .30), 0 2px 9px rgba(0, 0, 0, .28);
+  filter: brightness(1.22);
+}
+.apex-touch button:focus-visible { outline: 2px solid #d5f4ff; outline-offset: 2px; }
+.apex-touch__direccion, .apex-touch__pedales, .apex-touch__ajustes {
+  position: absolute;
+  display: grid;
+  gap: var(--touch-gap);
+  pointer-events: none;
+}
+.apex-touch__direccion {
+  left: var(--touch-left);
+  bottom: var(--touch-bottom);
+  grid-template-columns: repeat(2, var(--touch-pedal));
+  grid-auto-rows: var(--touch-pedal);
+}
+.apex-touch__direccion button { font-size: clamp(34px, 11vmin, 45px); line-height: 1; }
+.apex-touch__pedales {
+  right: var(--touch-right);
+  bottom: var(--touch-bottom);
+  grid-template-columns: var(--touch-pedal) calc(var(--touch-pedal) + 12px);
+  grid-template-rows: var(--touch-aux) var(--touch-pedal);
+}
+.apex-touch .apex-touch__gas { background: rgba(7, 86, 50, .84); font-size: 18px; }
+.apex-touch .apex-touch__freno { background: rgba(116, 26, 39, .83); }
+.apex-touch .apex-touch__nitro { background: rgba(4, 75, 98, .85); }
+.apex-touch .apex-touch__drift { background: rgba(97, 62, 12, .84); }
+.apex-touch__ajustes {
+  top: calc(env(safe-area-inset-top, 0px) + 8px);
+  left: 50%;
+  transform: translateX(-50%);
+  grid-template-columns: repeat(4, minmax(44px, auto));
+  gap: 5px;
+  white-space: nowrap;
+}
+.apex-touch__ajustes button { border-radius: 11px; padding-inline: 5px; font-size: 10px; }
+.apex-touch__ajustes button:last-child { font-size: 18px; }
+@media (orientation: portrait) {
+  .apex-touch__ajustes { top: calc(env(safe-area-inset-top, 0px) + 135px); }
+}
+@media (orientation: landscape) and (max-height: 340px) {
+  .apex-touch { --touch-bottom: calc(env(safe-area-inset-bottom, 0px) + 7px); }
+}

@@ -7,6 +7,7 @@ import type { MaterialesVehiculo, ResultadoModelo, Rueda } from "./PiezasVehicul
 import { crearMateriales } from "./PiezasVehiculo";
 import { construirF1, construirHipercar, construirMercedes, construirMustang, construirNascar } from "./ModelosAutos";
 import { construirMotoGP } from "./ModeloMotoGP";
+import { construirMotoApex } from "./MotosApex";
 import { aplicarLibrea } from "./Calcomanias";
 
 export interface OpcionesModeloVehiculo {
@@ -33,6 +34,11 @@ export function crearModeloVehiculo(scene: Scene, opciones: OpcionesModeloVehicu
   let alturaFoco = 1.0;
 
   switch (opciones.tipo) {
+    case "vectra":
+    case "pulso":
+    case "cumbre":
+      resultado = construirMotoApex(scene, root, materiales, opciones.tipo);
+      return { root, materiales, ...resultado, alturaFoco: opciones.tipo === "cumbre" ? 1.5 : 1.4 };
     case "f1":
       resultado = construirF1(scene, root, materiales);
       alturaFoco = 0.95;

@@ -199,10 +199,10 @@ function pintarMateriales(
         // Pintura base: el color del JSON es sRGB; PBR trabaja en lineal (si no, se lava a pastel).
         material.albedoColor = Color3.FromHexString(color).toLinearSpace();
         material.metallic = 0.08;
-        material.roughness = 0.3;
+        material.roughness = 0.27;
         material.clearCoat.isEnabled = true;
         material.clearCoat.intensity = 0.8;
-        material.clearCoat.roughness = 0.08;
+        material.clearCoat.roughness = 0.11;
         material.environmentIntensity = 0.55;
         // Toque emisivo: el color no se apaga en la cara en sombra.
         material.emissiveColor = Color3.FromHexString(color).toLinearSpace().scale(0.05);

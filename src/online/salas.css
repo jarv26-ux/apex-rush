@@ -1,0 +1,14 @@
+.apex-online,.apex-salas button{border:1px solid #42ddebcc;border-radius:12px;background:#132238;color:#ecfbff;padding:10px 15px;font:700 15px/1.2 system-ui,sans-serif;min-height:44px;cursor:pointer;touch-action:manipulation}
+.apex-online{position:fixed;z-index:10;top:max(12px,env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left));background:#092237eb;box-shadow:0 2px 18px #00141e}
+.apex-salas{border:1px solid #3ac3da;border-radius:18px;background:#0e1727;color:#e9f6fc;font:16px/1.4 system-ui,sans-serif;width:min(90vw,440px);max-height:90dvh;overflow:auto;padding:18px;touch-action:pan-y}
+.apex-salas::backdrop{background:#030913b9}
+.apex-salas h2,.apex-salas p{margin:0 0 12px}
+.apex-salas [hidden]{display:none!important}
+.apex-salas form{margin-top:10px}
+.apex-campo{display:flex;gap:8px;margin-top:4px}
+.apex-salas input{flex:1;min-width:0;max-width:185px;background:#06101f;border:1px solid #78b9cb;border-radius:8px;color:white;font:700 17px monospace;text-transform:uppercase;padding:8px}
+.apex-espera{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0 0 12px}
+.apex-codigo-visible{color:#6cf3fe;font:700 22px monospace;letter-spacing:.12em;user-select:text}
+.apex-estado{color:#bcf7ff;min-height:1lh;padding-top:5px}
+.apex-online:focus-visible,.apex-salas :focus-visible{outline:2px solid #e4f8ff;outline-offset:2px}
+.apex-error{position:fixed;inset:0;margin:auto;padding:22px;max-width:440px;height:max-content;color:white;background:#111b31;border:1px solid #567a99;border-radius:16px;font:16px/1.5 system-ui,sans-serif}

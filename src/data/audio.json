@@ -175,7 +175,10 @@
         "turbo": 0.08,
         "sub": 0.65,
         "armonico": 1.25
-      }
+      },
+      "vectra": {"frecuenciaBase": 76, "recorridoFrecuencia": 218, "brillo": 1.31, "rumor": 0.85, "turbo": 0.08, "sub": 0.65, "armonico": 1.25},
+      "pulso": {"frecuenciaBase": 61, "recorridoFrecuencia": 194, "brillo": 1.15, "rumor": 0.85, "turbo": 0.08, "sub": 0.65, "armonico": 1.25},
+      "cumbre": {"frecuenciaBase": 55, "recorridoFrecuencia": 165, "brillo": 1.03, "rumor": 0.85, "turbo": 0.08, "sub": 0.65, "armonico": 1.25}
     }
   },
   "derrape": {
