@@ -22,6 +22,7 @@ Acabado de libreas de los 12 vehículos: calcomanías conformes a la carrocería
 ### Pruebas
 - `npx tsc --noEmit`, `npm run build` y `npx vitest run`: OK (9 archivos, 60 pruebas).
 - QA dev en las 12 categorías (menú, laterales, 3/4, capó, cola, techo y ruedas; 120 capturas en `capturas/verificacion-libreas-dev/`): libreas legibles y orientadas en autos, F1, NASCAR y MotoGP; 53,3–60,7 FPS; 0 errores y 0 excepciones (12 avisos `GL_INVALID_VALUE` de ANGLE al compilar shaders, ya presentes en dev).
+- QA pública (`https://jarv26-ux.github.io/apex-rush/`, `gh-pages` `34190b2`): 12 GLB HTTP 200 con los bytes exactos, bundle `index-BWnslnos.js`, 8 capturas, 0 errores/excepciones, 55,5–59,8 FPS; libreas visibles en Lamborghini, F1, NASCAR y MotoGP.
 
 ## [0.4.0] - 2026-12-18
 
