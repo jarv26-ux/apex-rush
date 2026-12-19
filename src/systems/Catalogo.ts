@@ -4,6 +4,7 @@
  */
 import audioJson from "../data/audio.json";
 import categoriasJson from "../data/categorias.json";
+import libreasJson from "../data/libreas.json";
 import modosJson from "../data/modos.json";
 import pistaJson from "../data/pista.json";
 import rivalesJson from "../data/rivales.json";
@@ -69,6 +70,16 @@ export interface ConfigRivales {
 
 /** Plantilla de los rivales: nombres, colores, ritmo y agarre en curva. */
 export const RIVALES: ConfigRivales = rivalesJson;
+
+export interface ConfigLibreas {
+  /** Patrocinadores genéricos/alusivos (sin logotipos registrados). */
+  patrocinadores: string[];
+  /** Etiquetas alusivas a cada modelo (marca, motor, país...) por categoría. */
+  porCategoria: Record<string, string[]>;
+}
+
+/** Textos de librea: patrocinadores y etiquetas alusivas por categoría. */
+export const LIBREAS: ConfigLibreas = libreasJson;
 
 /** Devuelve la categoría pedida o la primera si el id no existe. */
 export function obtenerCategoria(id: string): Categoria {

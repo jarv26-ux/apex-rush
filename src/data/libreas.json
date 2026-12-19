@@ -1,0 +1,17 @@
+{
+  "patrocinadores": ["APEX", "NITRO", "TURBO", "GP", "VELOCIDAD", "RUSH"],
+  "porCategoria": {
+    "lamborghini": ["TORO", "V10", "BRAVO"],
+    "mustang": ["POTRO", "V8", "GALOPE"],
+    "mercedes": ["ALEMAN", "GT", "AFILADO"],
+    "skyline": ["JAPON", "TURBO", "24H"],
+    "supra": ["LEYENDA", "TURBO", "JAPON"],
+    "porsche": ["PISTA", "FLAT6", "ALEMAN"],
+    "bmw": ["SERIE", "MOTOR", "ALEMAN"],
+    "rx7": ["ROTOR", "JAPON", "TURBO"],
+    "viper": ["COBRA", "V10", "POTENCIA"],
+    "f1": ["GP", "APEX", "PODIO"],
+    "nascar": ["OVALO", "V8", "RUSH"],
+    "motogp": ["MOTO", "GP", "RACING"]
+  }
+}

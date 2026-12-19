@@ -29,6 +29,7 @@ from lib_modelos import (  # noqa: E402
     toro,
     unir,
 )
+from lib_calcos import fusionar_calcos, superficie_calco  # noqa: E402
 
 
 # --------------------------------------------------------------------------- #
@@ -226,7 +227,14 @@ def construir_cuerpo(cfg, mats):
         t = i / (pasos - 1)
         y = -cfg["largo"] * 0.5 + t * cfg["largo"]
         secciones.append([(x, y, z) for x, z in seccion(cfg, t)])
-    cuerpo = loft("Carroceria", secciones, [mats["carroceria"]], cerrar=True)
+    def indice_cuerpo(i, j):
+        # Franja central (capó, cubierta trasera) en el segundo color del equipo.
+        return 1 if j in (6, 7) else 0
+
+    cuerpo = loft(
+        "Carroceria", secciones, [mats["carroceria"], mats["secundario"]],
+        fn_material=indice_cuerpo, cerrar=True,
+    )
 
     # Huecos de rueda: cilindro transversal restado en cada eje.
     for y, radio in ((cfg["batalla"] * 0.5, cfg["rueda_del"]),
@@ -289,10 +297,13 @@ def construir_cabina(cfg, mats):
             return 0
         if j in (0, 1, 6, 7):
             return 1
+        # Techo (incluidos hombros del techo) en el segundo color del equipo.
+        if j in (2, 3, 4, 5):
+            return 2
         return 0
 
     cabina = loft(
-        "Cabina", secciones, [mats["carroceria"], mats["cristal"]],
+        "Cabina", secciones, [mats["carroceria"], mats["cristal"], mats["secundario"]],
         fn_material=indice_material, cerrar=False,
     )
     suavizar(cabina, 50)
@@ -516,6 +527,167 @@ def agregar_detalles(cfg, mats):
         unir(objetos, "Detalle_" + clave)
 
 
+# --------------------------------------------------------------------------- #
+# Calcomanías conformes (atlas de librea)
+# --------------------------------------------------------------------------- #
+
+def _x_lateral(cfg, y, z):
+    """Coordenada |x| de la pared lateral de la carrocería a la altura z."""
+    t = max(0.0, min(1.0, (y + cfg["largo"] * 0.5) / cfg["largo"]))
+    pts = seccion(cfg, t)
+    tramos = sorted((pts[k][1], abs(pts[k][0])) for k in (2, 3, 4, 5))
+    if z <= tramos[0][0]:
+        return tramos[0][1]
+    for (z0, x0), (z1, x1) in zip(tramos, tramos[1:]):
+        if z0 <= z <= z1:
+            return x0 + (x1 - x0) * ((z - z0) / (z1 - z0))
+    return tramos[-1][1]
+
+
+def _z_superior(cfg, y, x):
+    """Altura de la superficie superior (capó/cubierta) en (y, x)."""
+    t = max(0.0, min(1.0, (y + cfg["largo"] * 0.5) / cfg["largo"]))
+    pts = seccion(cfg, t)
+    x6, z6 = pts[6]
+    z7 = pts[7][1]
+    ax = abs(x)
+    if ax >= x6:
+        return z6
+    return z7 + (z6 - z7) * (ax / x6)
+
+
+def _perfil_techo(cfg, y):
+    """Base, altura y semiancho del techo de la cabina en la coordenada y."""
+    y_atras = -cfg["largo"] * 0.5
+    y_del = y_atras + cfg["cabina_del"] * cfg["largo"]
+    y_tras = y_atras + cfg["cabina_tras"] * cfg["largo"]
+    u = max(0.0, min(1.0, (y_del - y) / (y_del - y_tras)))
+    t = (y + cfg["largo"] * 0.5) / cfg["largo"]
+    zb = cintura(cfg, t) - 0.048
+    alto_cabina = max(0.012, cfg["techo"] - zb)
+    perfil = smoothstep(0.0, 0.34, u) * smoothstep(0.0, 0.30, 1.0 - u)
+    h = max(0.012, alto_cabina * perfil)
+    w = cfg["ancho"] * 0.5 * max(0.18, min(1.04, catmull(cfg["perfil_ancho"], t)))
+    wb = w * 0.905 * (0.97 - 0.05 * abs(2 * u - 1))
+    return zb, h, wb * cfg["tumblehome"]
+
+
+def _z_techo(cfg, y, x):
+    """Altura de la chapa del techo en (y, x) (misma cúpula que construir_cabina)."""
+    zb, h, wr = _perfil_techo(cfg, y)
+    ax = abs(x)
+    if ax <= wr * 0.52:
+        return zb + h * (1.0 - 0.015 * (ax / max(1e-6, wr * 0.52)))
+    if ax <= wr:
+        u = (ax - wr * 0.52) / max(1e-6, wr * 0.48)
+        return zb + h * (0.985 - 0.145 * u)
+    return zb + h * 0.84
+
+
+def _calco_lateral(cfg, mats, nombre, celda, lado, y_centro, z_centro, ancho, alto):
+    """Panel en la pared lateral; el arte se lee de izquierda a derecha desde fuera."""
+    y_tras, y_del = y_centro - ancho * 0.5, y_centro + ancho * 0.5
+    z_top, z_bot = z_centro + alto * 0.5, z_centro - alto * 0.5
+
+    def punto(a, b):
+        y = y_tras + a * ancho if lado > 0 else y_del - a * ancho
+        z = z_top - b * alto
+        return (lado * _x_lateral(cfg, y, z), y, z)
+
+    return superficie_calco(nombre, punto, 14, 8, celda, mats["calco"],
+                            hint=(lado, 0.0, 0.0), offset=0.008)
+
+
+def _calco_capo(cfg, mats, y_centro, ancho, largo):
+    """Badge del capó: se lee de pie frente al vehículo (arriba hacia el parabrisas)."""
+    x_der, y_tras = ancho * 0.5, y_centro - largo * 0.5
+
+    def punto(a, b):
+        x = x_der - a * ancho
+        y = y_tras + b * largo
+        return (x, y, _z_superior(cfg, y, x))
+
+    return superficie_calco("calcoCapo", punto, 10, 7, "capo", mats["calco"],
+                            hint=(0.0, 0.0, 1.0), offset=0.008)
+
+
+def _calco_tras(cfg, mats, y_centro, ancho, largo):
+    """Badge de la cubierta trasera: se lee desde atrás/jaula de cámara."""
+    x_izq, y_del = -ancho * 0.5, y_centro + largo * 0.5
+
+    def punto(a, b):
+        x = x_izq + a * ancho
+        y = y_del - b * largo
+        return (x, y, _z_superior(cfg, y, x))
+
+    return superficie_calco("calcoTras", punto, 10, 7, "tras", mats["calco"],
+                            hint=(0.0, 0.0, 1.0), offset=0.008)
+
+
+def _calco_techo(cfg, mats, y_centro, ancho, largo):
+    """Número de techo: se lee desde la cámara persecutoria (arriba hacia el morro)."""
+    x_izq, y_del = -ancho * 0.5, y_centro + largo * 0.5
+
+    def punto(a, b):
+        x = x_izq + a * ancho
+        y = y_del - b * largo
+        return (x, y, _z_techo(cfg, y, x))
+
+    return superficie_calco("calcoTecho", punto, 10, 7, "num2", mats["calco"],
+                            hint=(0.0, 0.0, 1.0), offset=0.008)
+
+
+def construir_calcos(cfg, mats):
+    """Añade la librea conforme al auto: número en puertas y techo, patrocinadores y badges."""
+    piezas = []
+    largo = cfg["largo"]
+    y_atras = -largo * 0.5
+    y_del_cab = y_atras + cfg["cabina_del"] * largo
+    y_tras_cab = y_atras + cfg["cabina_tras"] * largo
+
+    # Zona de puerta libre de pasos de rueda (a la altura del centro de rueda).
+    lo = -cfg["batalla"] * 0.5 + cfg["rueda_tras"] + 0.06
+    hi = cfg["batalla"] * 0.5 - cfg["rueda_del"] - 0.06
+    # Número de puertas y patrocinador inferior, delante de las branquias.
+    ancho_num, alto_num = 0.526, 0.37
+    y_num, z_num = 0.21, 0.66
+    ancho_lat1, alto_lat1 = 0.52, 0.195
+    z_lat1 = z_num - alto_num * 0.5 - 0.012 - alto_lat1 * 0.5
+    # Patrocinador trasero, entre el número y el paso de rueda trasero.
+    ancho_lat2, alto_lat2 = 0.52, 0.195
+    y_lat2 = (lo + 0.03 - 0.09) * 0.5
+    z_lat2 = 0.425
+    for lado in (-1, 1):
+        sufijo = "D" if lado > 0 else "I"
+        piezas.append(_calco_lateral(cfg, mats, "calcoNum" + sufijo, "num", lado,
+                                     y_num, z_num, ancho_num, alto_num))
+        piezas.append(_calco_lateral(cfg, mats, "calcoLat1" + sufijo, "lat1", lado,
+                                     y_num, z_lat1, ancho_lat1, alto_lat1))
+        piezas.append(_calco_lateral(cfg, mats, "calcoLat2" + sufijo, "lat2", lado,
+                                     y_lat2, z_lat2, ancho_lat2, alto_lat2))
+
+    # Número de techo (estilo NASCAR/F1), legible desde la cámara persecutoria.
+    y_techo = y_del_cab + 0.54 * (y_tras_cab - y_del_cab)
+    piezas.append(_calco_techo(cfg, mats, y_techo, 0.46, 0.3235))
+
+    # Badge del capó (delante de la toma de aire si el modelo la lleva).
+    if cfg["capo"]:
+        y_capo = max(y_del_cab + 0.55, largo * 0.19 + 0.31 + 0.22)
+    else:
+        y_capo = y_del_cab + 0.55
+    piezas.append(_calco_capo(cfg, mats, y_capo, 0.66, 0.66 * 192.0 / 512.0))
+
+    # Badge de la cubierta trasera (delante del alerón y detrás de la luneta).
+    if cfg["aleron"] == "alto":
+        y_lim_tras = y_atras + 0.36 + 0.05
+    else:
+        y_lim_tras = y_atras + 0.14 + 0.05
+    y_lim_del = y_tras_cab - 0.07
+    y_tras_badge = (y_lim_tras + y_lim_del) * 0.5
+    piezas.append(_calco_tras(cfg, mats, y_tras_badge, 0.66, 0.66 * 192.0 / 512.0))
+    return fusionar_calcos(piezas)
+
+
 def ruedas_preview(cfg, mats, x=0.90):
     """Ruedas de maqueta solo para la captura de revisión (no se exportan al GLB)."""
     for y, r, w in ((cfg["batalla"] * 0.5, cfg["rueda_del"], cfg["ancho_rueda_del"]),
@@ -544,6 +716,7 @@ def generar_auto(nombre, cfg, con_preview=False):
     construir_cuerpo(cfg, mats)
     construir_cabina(cfg, mats)
     agregar_detalles(cfg, mats)
+    construir_calcos(cfg, mats)
     ruta = exportar(nombre)
     if con_preview:
         ruedas_preview(cfg, mats)

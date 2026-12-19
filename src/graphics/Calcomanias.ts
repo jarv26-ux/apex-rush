@@ -1,21 +1,25 @@
 /**
- * Calcomanías y libreas procedimentales para los vehículos.
+ * Calcomanías y libreas de los vehículos.
  * Todo se dibuja en canvas (DynamicTexture): no hay assets externos ni logotipos
  * registrados. Los nombres de patrocinador son genéricos/alusivos (APEX, NITRO,
  * TURBO, GP, VELOCIDAD, RUSH) y los números son de carrera.
  *
- * Estrategia: calcomanía = malla delgada (CreateBox) con DynamicTexture, colocada
- * cerca de la superficie de la carrocería y parentada al raíz del vehículo. Desde
- * la cámara del juego se leen con claridad y no añaden casi coste.
+ * Hay dos caminos:
+ * - GLB: `aplicarLibreaGLB` pinta un atlas 1024×1024 y lo asigna a las mallas
+ *   conformes `Calcos` que ya trae cada modelo de Blender (ver AtlasLibrea.ts).
+ * - Procedimental (respaldo): `aplicarLibrea` coloca cajas delgadas con texto
+ *   cerca de la carrocería; así el juego sigue funcionando sin los GLB.
  */
 import {
   Color3,
   DynamicTexture,
   MeshBuilder,
+  PBRMaterial,
   StandardMaterial,
 } from "@babylonjs/core";
 import type { Mesh, Scene, TransformNode } from "@babylonjs/core";
 import type { MaterialesVehiculo } from "./PiezasVehiculo";
+import { crearAtlasLibrea } from "./AtlasLibrea";
 
 /** Patrocinadores genéricos alusivos, sin marcas reales. */
 const PATROCINADORES = ["APEX", "NITRO", "TURBO", "GP", "VELOCIDAD", "RUSH"];
@@ -333,6 +337,49 @@ function libreaF1(
     undefined,
     [0.55, 0.55, 1],
   );
+}
+
+let contadorLibreas = 0;
+
+/**
+ * Aplica la librea a los GLB con mallas `Calcos` conformes: un único atlas
+ * 1024×1024 por vehículo se asigna a todas las calcomanías del modelo. Devuelve
+ * `false` si el GLB no trae calcomanías (entonces se usa la librea de cajas).
+ */
+export function aplicarLibreaGLB(
+  tipo: string,
+  categoria: { color: string; colorSecundario: string },
+  root: TransformNode,
+  scene: Scene,
+  numero?: string,
+): boolean {
+  const mallas = root.getChildMeshes(false).filter((malla) => {
+    const mat = malla.material;
+    return mat instanceof PBRMaterial && mat.name.includes("Calco");
+  });
+  if (mallas.length === 0) return false;
+
+  const atlas = crearAtlasLibrea(scene, {
+    tipo,
+    numero: numero ?? "01",
+    color: categoria.color,
+    colorSecundario: categoria.colorSecundario,
+  });
+  // Material propio del vehículo: al destruir la raíz se liberan material y atlas.
+  const material = new PBRMaterial(`librea_${tipo}_${++contadorLibreas}`, scene);
+  material.albedoTexture = atlas;
+  material.albedoColor = Color3.White();
+  material.metallic = 0.05;
+  material.roughness = 0.55;
+  material.emissiveTexture = atlas;
+  // Emisivo suave: las pegatinas siguen legibles de noche sin iluminar de más.
+  material.emissiveColor = new Color3(0.38, 0.38, 0.38);
+  material.backFaceCulling = true;
+  for (const malla of mallas) {
+    malla.material = material;
+    malla.isPickable = false;
+  }
+  return true;
 }
 
 function libreaMotoGP(

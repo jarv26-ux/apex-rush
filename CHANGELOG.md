@@ -3,6 +3,26 @@
 Todos los cambios relevantes de APEX RUSH se documentan en este archivo.
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y versionado `MAYOR.MENOR.PARCHE`.
 
+## [0.5.0] - 2026-12-19
+
+Acabado de libreas de los 12 vehículos: calcomanías conformes a la carrocería dentro de cada GLB, atlas de librea por instancia, pintura a dos tonos en los modelos de Blender y ruedas de aleación rediseñadas. Sin cambios en mecánicas, pista, modos, controles, menú, audio ni guardado.
+
+### Añadido
+- **Malla `Calcos` en los 12 GLB** (`tools/blender/lib_calcos.py` + `generar_autos.py`, `generar_pistas.py`, `generar_moto.py`): calcomanías como geometría conforme a la superficie (loft de la carrocería, pontones, carenado, techo, capó, maletero y endplates) con UV hacia un atlas de 1024×1024; una sola malla fusionada por vehículo con material `Calco`.
+- **Atlas de librea en tiempo de ejecución** (`src/graphics/AtlasLibrea.ts`, `src/graphics/Calcomanias.ts`): `aplicarLibreaGLB` crea una `DynamicTexture` 1024×1024 por instancia (celdas `num`, `num2`, `lat1`, `lat2`, `capo`, `tras`, `extra`) con número de carrera, bandas de patrocinador y sellos; jugador y 5 rivales reciben su propio número y colores, y el material se libera al desechar el vehículo. Se conserva `aplicarLibrea` procedural como respaldo.
+- **Textos de patrocinadores en JSON** (`src/data/libreas.json` vía `Catalogo.LIBREAS`): genéricos (APEX, NITRO, TURBO, GP, VELOCIDAD, RUSH) y alias alusivos por categoría (TORO/V10, POTRO/V8, ALEMAN/GT, JAPON/TURBO, PISTA/FLAT6, ROTOR, COBRA, OVALO, PODIO, MOTO…), sin logotipos registrados.
+
+### Cambiado
+- **Pintura a dos tonos en los GLB:** `generar_autos.py` asigna `Secundario` a la franja central de la carrocería y al techo de la cabina; el color secundario de `categorias.json`/`rivales.json` gana presencia frente a los detalles.
+- **Colores PBR en espacio lineal:** los hexadecimales de `categorias.json`/`rivales.json` se convierten con `toLinearSpace()` en `ModelosGLB.ts` y `PiezasVehiculo.ts`; pintura `carroceria` (metalizado 0,08, rugosidad 0,30, clearcoat 0,8, emisivo 0,05) y `secundario` (0,14, 0,32, clearcoat 0,65, emisivo 0,035).
+- **Ruedas (`src/graphics/Rueda.ts`):** barril central estrechado (30 % del ancho), llanta al 72 % del radio, 10 radios de aleación clara en 5 pares visibles por ambas caras, buje y 5 pernos por cara; siguen siendo 2 mallas fusionadas por rueda. Material `llanta` `#cfd5df`, metalizado 0,35, rugosidad 0,30, emisivo `#aab3c2` 0,12.
+- **GLB regenerados:** 12 archivos, 6 050 008 B (≈ 6,05 MB; F1 917 KB, NASCAR 351 KB, MotoGP 1,52 MB).
+- Versión del proyecto a `0.5.0`; bundle principal 8 349,93 kB (1 845,59 kB gzip).
+
+### Pruebas
+- `npx tsc --noEmit`, `npm run build` y `npx vitest run`: OK (9 archivos, 60 pruebas).
+- QA dev en las 12 categorías (menú, laterales, 3/4, capó, cola, techo y ruedas; 120 capturas en `capturas/verificacion-libreas-dev/`): libreas legibles y orientadas en autos, F1, NASCAR y MotoGP; 53,3–60,7 FPS; 0 errores y 0 excepciones (12 avisos `GL_INVALID_VALUE` de ANGLE al compilar shaders, ya presentes en dev).
+
 ## [0.4.0] - 2026-12-18
 
 Acabado de vehículos: ruedas rediseñadas, pintura a dos tonos con más contraste y libreas/calcomanías de estilo NASCAR alusivas a cada marca (sin logotipos registrados). Sin cambios en mecánicas, pista, modos, controles, menú, audio ni guardado.

@@ -11,7 +11,7 @@ import { crearLlamas, crearMateriales, crearRueda } from "./PiezasVehiculo";
 import type { MaterialesVehiculo, Rueda } from "./PiezasVehiculo";
 import type { ModeloVehiculo } from "./ModelosVehiculo";
 import { crearPanelNumero } from "./ModelosAutos";
-import { aplicarLibrea } from "./Calcomanias";
+import { aplicarLibrea, aplicarLibreaGLB } from "./Calcomanias";
 
 interface RuedaGLB {
   nombre: string;
@@ -196,20 +196,26 @@ function pintarMateriales(
       material = original.clone(`${original.name}_${contadorInstancias}`) as PBRMaterial;
       copias.set(original, material);
       if (esCarroceria) {
-        material.albedoColor = Color3.FromHexString(color);
-        material.metallic = 0.25;
-        material.roughness = 0.35;
+        // Pintura base: el color del JSON es sRGB; PBR trabaja en lineal (si no, se lava a pastel).
+        material.albedoColor = Color3.FromHexString(color).toLinearSpace();
+        material.metallic = 0.08;
+        material.roughness = 0.3;
         material.clearCoat.isEnabled = true;
         material.clearCoat.intensity = 0.8;
-        material.clearCoat.roughness = 0.06;
-        material.environmentIntensity = 0.65;
+        material.clearCoat.roughness = 0.08;
+        material.environmentIntensity = 0.55;
         // Toque emisivo: el color no se apaga en la cara en sombra.
-        material.emissiveColor = Color3.FromHexString(color).scale(0.05);
+        material.emissiveColor = Color3.FromHexString(color).toLinearSpace().scale(0.05);
       } else {
-        material.albedoColor = Color3.FromHexString(colorSecundario);
-        material.metallic = 0.5;
-        material.roughness = 0.34;
-        material.environmentIntensity = 1.1;
+        // Segundo color (franja central, techo y acentos), con el mismo barniz.
+        material.albedoColor = Color3.FromHexString(colorSecundario).toLinearSpace();
+        material.metallic = 0.14;
+        material.roughness = 0.32;
+        material.clearCoat.isEnabled = true;
+        material.clearCoat.intensity = 0.65;
+        material.clearCoat.roughness = 0.1;
+        material.environmentIntensity = 0.65;
+        material.emissiveColor = Color3.FromHexString(colorSecundario).toLinearSpace().scale(0.035);
       }
     }
     malla.material = material;
@@ -219,7 +225,7 @@ function pintarMateriales(
 /**
  * Intenta construir un vehículo con la carrocería GLB de Blender.
  * Devuelve null si no hay modelo para ese tipo o si la carga falla.
- * `numero` solo se usa en el NASCAR (panel del techo).
+ * `numero` se usa para el arte de la librea (números de carrera y patrocinadores).
  */
 export async function cargarModeloVehiculoGLB(
   scene: Scene,
@@ -250,9 +256,13 @@ export async function cargarModeloVehiculoGLB(
     }
     const materiales: MaterialesVehiculo = crearMateriales(scene, color, colorSecundario);
     pintarMateriales(root, color, colorSecundario, materiales);
-    if (tipo === "nascar" && numero) crearPanelNumero(scene, root, numero);
     // Librea: colores combinados y calcomanías alusivas (sin logotipos reales).
-    aplicarLibrea(tipo, { color, colorSecundario }, root, scene, materiales, numero);
+    // Si el GLB no trae mallas `Calcos`, se usa la librea de cajas de respaldo.
+    const tieneCalcos = aplicarLibreaGLB(tipo, { color, colorSecundario }, root, scene, numero);
+    if (!tieneCalcos) {
+      if (tipo === "nascar" && numero) crearPanelNumero(scene, root, numero);
+      aplicarLibrea(tipo, { color, colorSecundario }, root, scene, materiales, numero);
+    }
 
     const ruedas: Rueda[] = spec.ruedas.map((r) =>
       crearRueda(r.nombre, r.x, r.z, r.radio, r.ancho, scene, root, materiales),

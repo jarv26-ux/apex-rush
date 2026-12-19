@@ -45,7 +45,8 @@ export function crearMateriales(scene: Scene, color: string, colorSecundario: st
     alpha = 1,
   ): PBRMaterial => {
     const m = new PBRMaterial(nombre, scene);
-    m.albedoColor = Color3.FromHexString(hex);
+    // Los colores del JSON son sRGB y el PBR de Babylon trabaja en lineal.
+    m.albedoColor = Color3.FromHexString(hex).toLinearSpace();
     m.metallic = metallic;
     m.roughness = roughness;
     if (alpha < 1) {
@@ -62,25 +63,29 @@ export function crearMateriales(scene: Scene, color: string, colorSecundario: st
   carroceria.clearCoat.isEnabled = true;
   carroceria.clearCoat.intensity = 0.9;
   carroceria.clearCoat.roughness = 0.05;
-  carroceria.environmentIntensity = 0.7;
-  carroceria.emissiveColor = Color3.FromHexString(color).scale(0.06);
+  carroceria.environmentIntensity = 0.55;
+  carroceria.emissiveColor = Color3.FromHexString(color).toLinearSpace().scale(0.05);
 
   // Segunda pintura (franja central, techo y detalles): también con barniz para que
   // ambos tonos brillen igual aunque el color secundario sea claro.
   const secundario = pbr("secundario", colorSecundario, 0.14, 0.32);
   secundario.clearCoat.isEnabled = true;
-  secundario.clearCoat.intensity = 0.75;
-  secundario.clearCoat.roughness = 0.08;
-  secundario.environmentIntensity = 0.9;
-  secundario.emissiveColor = Color3.FromHexString(colorSecundario).scale(0.04);
+  secundario.clearCoat.intensity = 0.65;
+  secundario.clearCoat.roughness = 0.1;
+  secundario.environmentIntensity = 0.65;
+  secundario.emissiveColor = Color3.FromHexString(colorSecundario).toLinearSpace().scale(0.035);
 
   const negro = pbr("negro", "#111318", 0.15, 0.7);
-  const goma = pbr("goma", "#16171b", 0.0, 0.86);
+  const goma = pbr("goma", "#1b1c21", 0.0, 0.86);
   goma.environmentIntensity = 0.5;
   const cristal = pbr("cristal", "#0c1a2b", 0.35, 0.05, 0.72);
   cristal.environmentIntensity = 1.4;
-  const llanta = pbr("llanta", "#c2c8d2", 0.88, 0.24);
-  llanta.environmentIntensity = 1.15;
+  // Llanta de aleación clara: el metalizado no debe depender solo de reflejar el cielo
+  // (en la cara en sombra los radios deben seguir leyéndose plateados).
+  // Cintura ligeramente más apagada para que el blanco no reviente en pantalla.
+  const llanta = pbr("llanta", "#cfd5df", 0.35, 0.3);
+  llanta.environmentIntensity = 1.0;
+  llanta.emissiveColor = Color3.FromHexString("#aab3c2").toLinearSpace().scale(0.12);
 
   const luzBlanca = new StandardMaterial("luzBlanca", scene);
   luzBlanca.emissiveColor = new Color3(1.7, 1.55, 1.2);

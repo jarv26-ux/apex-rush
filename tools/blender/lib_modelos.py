@@ -68,6 +68,7 @@ def materiales_auto(color):
         "goma": material("Goma", (0.02, 0.022, 0.025), 0.0, 0.88),
         "faro": material("Faro", (0.9, 0.95, 1.0), 0.0, 0.2, emision=(1.0, 0.96, 0.88), fuerza=1.7),
         "piloto": material("Piloto", (0.40, 0.005, 0.004), 0.0, 0.25, emision=(1.0, 0.012, 0.006), fuerza=1.5),
+        "calco": material("Calco", (0.92, 0.94, 0.97), 0.0, 0.55),
     }
 
 
@@ -277,7 +278,7 @@ def exportar(nombre):
         export_cameras=False,
         export_lights=False,
         export_animations=False,
-        export_texcoords=False,
+        export_texcoords=True,
         export_tangents=False,
     )
     print(f"[modelos] Exportado {ruta}")

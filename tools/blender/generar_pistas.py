@@ -15,6 +15,13 @@ sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 from mathutils import Vector  # noqa: E402
 
 from generar_autos import aleron_airfoil  # noqa: E402
+from lib_calcos import (  # noqa: E402
+    calco_capo,
+    calco_lateral,
+    calco_plano_lateral,
+    calco_techo,
+    fusionar_calcos,
+)
 from lib_modelos import (  # noqa: E402
     boolean_diferencia,
     caja,
@@ -167,6 +174,7 @@ def construir_f1(mats):
     capsula("AnclajeHaloD", (0.30, 0.20, 0.70), (0.33, 0.16, 0.555), 0.03, mats["negro"])
 
     # Pontones laterales con entrada de radiador.
+    pontones_lados = {}
     for lado in (-1, 1):
         pontones = [
             (0.66, lado * 0.435, 0.080, 0.360, 0.070, 0.82),
@@ -179,6 +187,7 @@ def construir_f1(mats):
             (-1.04, lado * 0.455, 0.055, 0.295, 0.032, 0.86),
         ]
         loft_estaciones("Ponton" + ("I" if lado < 0 else "D"), pontones, [cuerpo])
+        pontones_lados[lado] = pontones
         caja("TomaRadiador", (0.17, 0.06, 0.13), (lado * 0.45, 0.655, 0.365),
              mats["negro"], rot=(-0.08, 0, lado * 0.12), bisel=0.03)
         caja("FranjaPonton", (0.07, 1.15, 0.02), (lado * 0.585, -0.20, 0.492),
@@ -256,6 +265,25 @@ def construir_f1(mats):
 
     fusionar({}, {"Monocasco", "CubiertaMotor", "PontonI", "PontonD", "Suelo",
                   "Halo", "CascoPiloto", "Cockpit", "RampaDifusor"})
+
+    # Librea F1: números en pontones y endplates, patrocinador en la cubierta y sellos en el morro.
+    piezas_calco = []
+    for lado in (-1, 1):
+        suf = "D" if lado > 0 else "I"
+        piezas_calco.append(calco_lateral(
+            "calcoNum" + suf, pontones_lados[lado], mats, "num", lado,
+            0.18, -0.26, 0.22, 0.46, cols=12, rows=8))
+        piezas_calco.append(calco_lateral(
+            "calcoLat1" + suf, cubierta, mats, "lat1", lado,
+            -0.30, -0.62, 0.46, 0.57, cols=10, rows=4))
+        piezas_calco.append(calco_plano_lateral(
+            "calcoNum2" + suf, mats, "num2", lado,
+            -2.09, -2.57, 0.65, 0.99, 0.546, cols=10, rows=8))
+    piezas_calco.append(calco_capo(
+        "calcoCapo", monocasco, mats, "capo", 1.90, 1.74, -0.105, 0.105, cols=8, rows=6))
+    piezas_calco.append(calco_capo(
+        "calcoTras", monocasco, mats, "tras", 1.44, 1.30, -0.105, 0.105, cols=8, rows=6))
+    fusionar_calcos(piezas_calco)
 
 
 # --------------------------------------------------------------------------- #
@@ -391,6 +419,28 @@ def construir_nascar(mats):
 
     # Tapas de rueda / pasos oscuros y remates.
     fusionar({}, {"Carroceria", "Cabina"})
+
+    # Librea NASCAR: número en puertas y techo, patrocinadores en faldón y cuarto trasero,
+    # y sellos en capó y maletero (el número se lee desde ambos lados y desde atrás).
+    piezas_calco = []
+    for lado in (-1, 1):
+        suf = "D" if lado > 0 else "I"
+        piezas_calco.append(calco_lateral(
+            "calcoNum" + suf, estaciones, mats, "num", lado,
+            -0.22, -0.84, 0.44, 0.88, cols=14, rows=8))
+        piezas_calco.append(calco_plano_lateral(
+            "calcoExtra" + suf, mats, "extra", lado,
+            0.92, -0.92, 0.245, 0.335, 0.997, cols=18, rows=3))
+        piezas_calco.append(calco_lateral(
+            "calcoLat2" + suf, estaciones, mats, "lat2", lado,
+            -1.96, -2.28, 0.52, 0.64, cols=10, rows=4))
+    piezas_calco.append(calco_techo(
+        "calcoTecho", cabina_est, mats, "num2", 0.16, -0.28, -0.31, 0.31, cols=12, rows=8))
+    piezas_calco.append(calco_capo(
+        "calcoCapo", estaciones, mats, "capo", 2.20, 1.86, -0.24, 0.24, cols=10, rows=7))
+    piezas_calco.append(calco_techo(
+        "calcoTras", estaciones, mats, "tras", -1.46, -1.80, -0.24, 0.24, cols=10, rows=7))
+    fusionar_calcos(piezas_calco)
 
 
 # --------------------------------------------------------------------------- #

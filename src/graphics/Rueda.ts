@@ -47,7 +47,8 @@ export function crearRueda(
   const ejeX = Math.PI / 2;
 
   const medioAncho = ancho * 0.5;
-  const rin = radio * 0.67;
+  // Perfil deportivo: neumático de flanco más bajo y llanta de mayor diámetro.
+  const rin = radio * 0.72;
 
   // --- Neumático torneado: banda de rodadura plana, hombros y flancos suaves ---
   const neumatico = MeshBuilder.CreateLathe(
@@ -57,11 +58,11 @@ export function crearRueda(
   );
   neumatico.rotation.z = ejeX;
 
-  // Barril interior oscuro: da profundidad entre los radios y tapa el hueco del eje.
-  // Diámetro menor que el bore (2*rin) para quedar dentro del neumático.
+  // Barril interior oscuro y RECOGIDO en el centro: da fondo entre los radios sin taparlos.
+  // Si ocupara casi todo el ancho, la llanta se vería como un disco negro plano.
   const barril = MeshBuilder.CreateCylinder(
     nombre + "Barril",
-    { height: ancho * 0.72, diameter: rin * 1.9, tessellation: 24 },
+    { height: ancho * 0.30, diameter: rin * 1.94, tessellation: 24 },
     scene,
   );
   barril.rotation.z = ejeX;
@@ -75,30 +76,34 @@ export function crearRueda(
     goma.isPickable = false;
   }
 
-  // --- Llanta metálica: aros, radios, buje y tapa ---
+  // --- Llanta metálica: aros, radios, buje, pernos y tapa ---
   const piezas: Mesh[] = [];
+  const grosorAro = Math.max(0.03, radio * 0.085);
+  const planoAro = ancho * 0.33;
   // Aros exteriores (labio de la llanta) en ambos flancos.
   for (const signo of [-1, 1]) {
     const aro = MeshBuilder.CreateTorus(
       nombre + "Aro" + (signo < 0 ? "I" : "D"),
-      { diameter: (rin - 0.012) * 2, thickness: Math.max(0.026, radio * 0.075), tessellation: 28 },
+      { diameter: (rin - 0.012) * 2, thickness: grosorAro, tessellation: 28 },
       scene,
     );
     aro.rotation.z = ejeX;
-    aro.position.x = signo * ancho * 0.345;
+    aro.position.x = signo * planoAro;
     piezas.push(aro);
   }
-  // 5 paletas de 2 radios (10 en total), separadas del centro para no verse como asterisco.
-  const largoRayo = rin * 0.66;
-  const radioMedio = rin * 0.59;
-  const grosorRayo = Math.max(0.03, rin * 0.15);
+  // 5 paletas de 2 radios en "V" (10 en total). Ocupan algo más de la mitad del ancho
+  // para sobresalir del barril y leerse desde ambos lados del coche.
+  const largoRayo = rin * 0.74;
+  const radioMedio = rin * 0.6;
+  const grosorRayo = Math.max(0.036, rin * 0.17);
+  const anchoRayo = ancho * 0.46;
   for (let k = 0; k < 5; k++) {
     const base = (k * Math.PI * 2) / 5 + Math.PI / 10;
     for (const lado of [-1, 1]) {
-      const angulo = base + lado * 0.115;
+      const angulo = base + lado * 0.13;
       const rayo = MeshBuilder.CreateBox(
         `${nombre}Rayo${k}${lado < 0 ? "A" : "B"}`,
-        { width: ancho * 0.5, height: largoRayo, depth: grosorRayo },
+        { width: anchoRayo, height: largoRayo, depth: grosorRayo },
         scene,
       );
       rayo.rotation.x = angulo;
@@ -106,17 +111,31 @@ export function crearRueda(
       piezas.push(rayo);
     }
   }
-  // Buje y tapa central.
+  // Buje, 5 pernos por cara y tapa central.
   const buje = MeshBuilder.CreateCylinder(
     nombre + "Buje",
-    { height: ancho * 0.6, diameter: rin * 0.44, tessellation: 18 },
+    { height: ancho * 0.6, diameter: rin * 0.5, tessellation: 20 },
     scene,
   );
   buje.rotation.z = ejeX;
   piezas.push(buje);
+  // Los pernos van en las dos caras para que la llanta se lea igual desde ambos lados.
+  for (let k = 0; k < 5; k++) {
+    const angulo = (k * Math.PI * 2) / 5;
+    for (const signo of [-1, 1]) {
+      const perno = MeshBuilder.CreateCylinder(
+        `${nombre}Perno${k}${signo < 0 ? "I" : "D"}`,
+        { height: Math.max(0.024, ancho * 0.06), diameter: rin * 0.1, tessellation: 8 },
+        scene,
+      );
+      perno.rotation.z = ejeX;
+      perno.position.set(signo * ancho * 0.305, Math.cos(angulo) * rin * 0.19, Math.sin(angulo) * rin * 0.19);
+      piezas.push(perno);
+    }
+  }
   const tapa = MeshBuilder.CreateCylinder(
     nombre + "Tapa",
-    { height: ancho * 0.68, diameter: rin * 0.24, tessellation: 14 },
+    { height: ancho * 0.68, diameter: rin * 0.2, tessellation: 16 },
     scene,
   );
   tapa.rotation.z = ejeX;

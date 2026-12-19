@@ -37,6 +37,7 @@
 | TC-29 | Choque contra muro y con rival | Coche/moto en carrera | Impactar contra muro con `|vLat| > 4` y contra rival | Rebote, pérdida `16 %·fuerza` (muro) o `12 %·fuerza` extra (rival), chispas, sacudida, evento `choque` con fuerza, x, z y `caidaMoto`; enfriamientos 0,4/0,45 s | OK (Vitest `carrera.test.ts`, `fisica.test.ts`) |
 | TC-30 | Caída de moto, invulnerabilidad y recuperación | MotoGP en carrera | Choque con fuerza ≥ 0,3 (muro) o ≥ 0,55 (rival) | Caída 1,5 s con vuelco, giro, frenada, humo y chispas; después 1,5 s de invulnerabilidad con parpadeo y sin choques; se vuelve a conducir. Un segundo choque si se sigue acelerando contra el muro es esperado | OK (QA dev `informe-fase56-dev.json`, capturas 36–40) |
 | TC-31 | Modelos GLB 0.3.0, ruedas y número NASCAR | Menú y carrera en las 12 categorías (dev y build de producción) | 1) Recorrer las 12 categorías en el menú y capturar 2) Iniciar carrera en cada una y revisar parrilla y conducción 3) Medir FPS en persecución 4) Comprobar panel de número NASCAR en techo (jugador y rivales) y ruedas de 10 radios | 12 GLB cargados (HTTP 200), 0 errores/excepciones de consola, 6 vehículos por parrilla con 23–26 mallas hijas cada uno, número visible y orientado en carrera, FPS ~53–60 en persecución GPU integrada | OK (QA dev + QA local prod + QA pública 2026-12-17; ver §3.4 y §3.5) |
+| TC-32 | Libreas GLB 0.5.0, ruedas y pintura a dos tonos | Menú en las 12 categorías (QA dev) | 1) Recorrer las 12 categorías y capturar menú, laterales, 3/4, capó, cola, techo y ruedas 2) Revisar número, textos de patrocinador, orientación y legibilidad 3) Medir FPS y consola | Cada vehículo muestra `Calcos_<categoría>_<n>` con material `Calco` y atlas 1024×1024; número `07`, patrocinadores por categoría (TORO, V10, POTRO, V8, OVALO, PODIO, MOTO…) y color secundario visibles; ruedas de aleación clara de 10 radios; 0 errores/excepciones y ≥53 FPS | OK (QA dev 2026-12-19, 120 capturas; ver §3.6) |
 
 ## 2. Bugs
 ### BUG-001 — Cielo blanco en lugar de degradado atardecer
@@ -224,6 +225,20 @@ URL: `https://jarv26-ux.github.io/apex-rush/` (rama `gh-pages`, commit `e9f08db`
 | Cabina y lluvia | C → cabina de moto; R → lluvia y gotas (`pub-07`, `pub-08`) |
 | FPS | Menú Lamborghini 56,6 FPS (p50 17,7 ms, p95 18,5 ms) · menú MotoGP 57,1 FPS (p95 18,5 ms) · carrera MotoGP 48,7 FPS en 2,79 s por un tirón de 442 ms al entrar en carrera (p50 17,7 ms, p95 18,5 ms) · cabina MotoGP con lluvia 56,7 FPS en 4,04 s (p50 17,7 ms, p95 18,4 ms, máx 25,5 ms) |
 | Observación | Con W mantenida y sin girar, la moto sale a la hierba y cae («¡VUELVE A LA PISTA!», «¡CAÍDA!»), comportamiento esperado del juego; las cifras de FPS incluyen esa secuencia |
+
+### 3.6 QA de libreas GLB 0.5.0 (2026-12-19)
+Arnés dev `qa-libreas-dev.mjs` sobre Vite dev `http://127.0.0.1:5174/` (Chrome headless 1920×1080, ANGLE/D3D11, GPU Intel UHD 630, calidad `medio`). Recorrido de las 12 categorías con clics reales en el menú; capturas e informe en `capturas/verificacion-libreas-dev/` (`dev-NN-<categoría>-<vista>.png`, `informe-dev.json`).
+
+| Comprobación | Resultado |
+|---|---|
+| Validación automática | `npx tsc --noEmit` OK · `npm run build` OK (`index-BWnslnos.js`, 8 349,93 kB, gzip 1 845,59 kB) · `npx vitest run`: 9 archivos, **60 tests** en verde |
+| GLB regenerados | 12/12 con malla fusionada `Calcos` (atributos `POSITION`, `NORMAL`, `TEXCOORD_0`, material `Calco`) y pintura a dos tonos; 6 050 008 B en total (F1 917 224 B, NASCAR 351 020 B, MotoGP 1 516 856 B) |
+| Instancias y atlas | Material `librea_<categoría>_<n>` por vehículo (`1:1:Calcos_<categoría>_<n>` en menú): el jugador usa `_0`/`_1` y cada clic de categoría crea una instancia nueva; sin errores ni excepciones |
+| Autos de calle (9) | Número en puertas y techo, capó y maletero con sellos alusivos (Lamborghini V10/BRAVO/TORO, Mustang POTRO/V8/GALOPE, Mercedes ALEMAN/GT/AFILADO, Skyline JAPON/TURBO/24H, Supra LEYENDA/TURBO, Porsche PISTA/FLAT6, BMW SERIE/MOTOR, RX-7 ROTOR/JAPON, Viper COBRA/V10/POTENCIA) legibles y orientados en `sideR`, `sideL`, `hood`, `tail`, `roof` y `rearq`; color secundario visible en franja central y techo |
+| F1, NASCAR y MotoGP | F1: `07` en pontones y endplates, `GP`/`APEX`/`PODIO` en morro y cubierta; NASCAR: `07` en puertas y techo, `OVALO`/`RUSH`/`V8` en capó, maletero, cuarto trasero y faldón; MotoGP: `07` y `MOTO` en el costado del carenado, sello en el depósito y placa `07`/`MOTO` en el colín |
+| Ruedas | 10 radios de aleación clara en 5 pares visibles por ambas caras (`wheel`, `wheelL`), neumático con hombros y banda de rodadura, buje y pernos; sin discos oscuros |
+| FPS en menú (vsync, 10 vistas por categoría) | Lamborghini ~57–60 · Mustang 53,3 · Mercedes 57,3 · Skyline 58,7 · Supra 58,7 · Porsche 59,4 · BMW 59,4 · RX-7 59,4 · Viper 58,7 · F1 58,0 · NASCAR 59,4 · MotoGP 60,7 |
+| Consola | 0 errores, 0 excepciones; 12 avisos `GL_INVALID_VALUE: glGetProgramiv: Program object expected.` de ANGLE al compilar shaders (ya presentes en sesiones dev anteriores, no bloqueantes) |
 
 ## 4. Balance
 | Métrica | Valor medido | Objetivo | Estado |

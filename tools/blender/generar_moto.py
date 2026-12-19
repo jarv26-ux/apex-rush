@@ -30,6 +30,12 @@ from lib_modelos import (  # noqa: E402
     suavizar,
     toro,
 )
+from lib_calcos import (  # noqa: E402
+    calco_capo,
+    calco_lateral,
+    calco_techo,
+    fusionar_calcos,
+)
 
 # Medidas de la parte ciclo (metros, origen en el suelo).
 RUEDA_DEL = (0.0, 0.80, 0.34, 0.16)   # x, y, radio, ancho
@@ -203,6 +209,7 @@ def construir_carenado(mats):
          rot=(-0.45, 0, 0), bisel=0.02)
     caja("PantallaInstrumentos", (0.15, 0.016, 0.05), (0, 0.655, 1.02), mats["cristal"],
          rot=(-0.45, 0, 0), bisel=0.006)
+    return {"carenado": estaciones, "morro": morro}
 
 
 def construir_deposito_y_cola(mats):
@@ -248,6 +255,7 @@ def construir_deposito_y_cola(mats):
     # Portamatrícula / luz de matrícula compacto bajo la cola.
     caja("SoporteMatricula", (0.13, 0.20, 0.025), (0, -1.01, 0.86), mats["negro"],
          rot=(-0.55, 0, 0), bisel=0.006)
+    return {"deposito": deposito, "cola": cola}
 
 
 def construir_parte_ciclo(mats):
@@ -413,8 +421,9 @@ def construir_piloto(mats):
 def construir_moto():
     limpiar()
     mats = materiales_auto((0.10, 0.45, 0.16))  # verde ninja por defecto; el juego lo repinta
-    construir_carenado(mats)
-    construir_deposito_y_cola(mats)
+    cuerpos = {}
+    cuerpos.update(construir_carenado(mats))
+    cuerpos.update(construir_deposito_y_cola(mats))
     construir_parte_ciclo(mats)
     construir_piloto(mats)
     # Fusionar detalles por material para reducir draw calls (se conservan las piezas
@@ -436,6 +445,24 @@ def construir_moto():
         elif objetos:
             objetos[0].name = "Detalle_" + clave
     suavizar_todo(40)
+
+    # Librea MotoGP: número en los costados del carenado, banda de patrocinador en la
+    # quilla, sello en el depósito y placa trasera en el colín.
+    piezas_calco = []
+    for lado in (-1, 1):
+        suf = "D" if lado > 0 else "I"
+        piezas_calco.append(calco_lateral(
+            "calcoNum" + suf, cuerpos["carenado"], mats, "num", lado,
+            0.46, 0.10, 0.42, 0.62, cols=12, rows=8))
+        piezas_calco.append(calco_lateral(
+            "calcoLat1" + suf, cuerpos["carenado"], mats, "lat1", lado,
+            0.40, -0.10, 0.33, 0.42, cols=12, rows=3))
+        piezas_calco.append(calco_lateral(
+            "calcoTras" + suf, cuerpos["cola"], mats, "tras", lado,
+            -0.56, -0.73, 0.83, 0.95, cols=8, rows=6))
+    piezas_calco.append(calco_capo(
+        "calcoCapo", cuerpos["deposito"], mats, "capo", 0.40, 0.24, -0.12, 0.12, cols=8, rows=6))
+    fusionar_calcos(piezas_calco)
 
 
 def ruedas_preview(mats):
